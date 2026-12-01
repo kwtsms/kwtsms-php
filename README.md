@@ -17,7 +17,7 @@ kwtSMS API Client for PHP. Official library to interface with the Kuwait SMS gat
 
 ## About kwtSMS
 
-kwtSMS is a Kuwait-based SMS gateway trusted by businesses to deliver messages worldwide, with private Sender IDs, free API testing, non-expiring credits, and competitive flat-rate pricing. Open a free account in under a minute, no paperwork required. [Get started](https://www.kwtsms.com/signup/)
+kwtSMS is a Kuwait-based SMS gateway trusted by businesses to deliver messages worldwide, with private Sender IDs, free API testing, non-expiring credits, and competitive flat-rate pricing. Open a free account in under a minute, no paperwork required. [Get started](https://www.kwtsms.com/cportal/signup/?utm_source=php&utm_medium=readme&utm_campaign=integrations)
 
 ---
 
