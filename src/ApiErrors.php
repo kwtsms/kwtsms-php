@@ -125,6 +125,19 @@ class ApiErrors
             'description' => 'No active coverage found.',
             'action' => 'Contact kwtSMS support.',
         ],
+        // 2026-12-08 14:26 +03: ERR034-ERR036 added from the API documentation (#sec-errors), #2172.
+        'ERR034' => [
+            'description' => 'Your IP is a banned proxy or VPN.',
+            'action' => 'Send from a normal connection.',
+        ],
+        'ERR035' => [
+            'description' => 'Daily international SMS limit reached.',
+            'action' => 'Wait until the daily limit resets, or contact kwtSMS support.',
+        ],
+        'ERR036' => [
+            'description' => 'Emoji are not supported.',
+            'action' => 'Remove emoji from the message and try again.',
+        ],
         'ERR_INVALID_INPUT' => [
             'description' => 'One or more phone numbers are invalid.',
             'action' => 'See details above.',

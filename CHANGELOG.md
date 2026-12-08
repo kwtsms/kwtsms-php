@@ -9,6 +9,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+- Error codes ERR034, ERR035, ERR036.
+
 ---
 
 ## [1.8.1] 2026-11-06

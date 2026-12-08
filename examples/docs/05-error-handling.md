@@ -117,4 +117,4 @@ function send_with_alerting(KwtSMS $sms, string $phone, string $msg): bool
 ## Full Error Code Reference
 
 See [reference.md](reference.md#error-code-reference) for the complete table of
-all error codes (ERR001-ERR033) with descriptions and recommended actions.
+all error codes (ERR001-ERR036) with descriptions and recommended actions.

@@ -80,6 +80,9 @@ still deducted.
 | ERR031 | send | Bad language detected | Review message content |
 | ERR032 | send | Spam detected | Review message content |
 | ERR033 | coverage | No active coverage | Contact kwtSMS support |
+| ERR034 | ALL | Your IP is a banned proxy or VPN | Send from a normal connection |
+| ERR035 | send | Daily international SMS limit reached | Wait until the daily limit resets, or contact kwtSMS support |
+| ERR036 | send | Emoji are not supported | Remove emoji from the message and try again |
 
 ---
 
