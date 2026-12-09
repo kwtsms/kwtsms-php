@@ -288,12 +288,31 @@ class KwtSMS
     }
 
     /**
+     * 2026-12-09 15:34 +03: prefer *-exact credit fields (#2172)
+     * Use the decimal *-exact credit fields when the API sends them (accounts with a credit
+     * factor above 1.00): the plain key then carries the exact value, the *-exact key is kept.
+     *
+     * @param array<string, mixed> $response
+     * @return array<string, mixed>
+     */
+    private function prefer_exact(array $response): array
+    {
+        foreach (['available', 'purchased', 'points-charged', 'balance-after'] as $key) {
+            if (isset($response[$key . '-exact']) && is_numeric($response[$key . '-exact'])) {
+                $response[$key] = $response[$key . '-exact'];
+            }
+        }
+        return $response;
+    }
+
+    /**
      * @return array{0: bool, 1: float, 2: string}
      */
     public function verify(): array
     {
         $response = $this->post('balance', []);
 
+        $response = $this->prefer_exact($response); // 2026-12-09 15:34 +03: prefer *-exact credit fields (#2172)
         if (isset($response['result']) && $response['result'] === 'OK') {
             $balance = (float) ($response['available'] ?? 0);
             $this->purchased = (float) ($response['purchased'] ?? 0);
@@ -310,6 +329,7 @@ class KwtSMS
     {
         $response = $this->post('balance', []);
 
+        $response = $this->prefer_exact($response); // 2026-12-09 15:34 +03: prefer *-exact credit fields (#2172)
         if (isset($response['result']) && $response['result'] === 'OK') {
             $this->purchased = (float) ($response['purchased'] ?? 0);
             return (float) ($response['available'] ?? 0);
@@ -421,6 +441,7 @@ class KwtSMS
                 break; // Break retry loop on success or definitive error
             }
 
+            $response = $this->prefer_exact($response); // 2026-12-09 15:34 +03: prefer *-exact credit fields (#2172)
             if (isset($response['result']) && $response['result'] === 'OK') {
                 $hasSuccess = true;
                 if (isset($response['msg-id'])) {
@@ -592,7 +613,7 @@ class KwtSMS
                 'test' => $this->test_mode ? 1 : 0,
             ];
 
-            $response = $this->post('send', $payload);
+            $response = $this->prefer_exact($this->post('send', $payload)); // 2026-12-09 15:34 +03: prefer *-exact credit fields (#2172)
 
             if (!empty($rejected)) {
                 $response['invalid'] = $rejected;
