@@ -166,4 +166,23 @@ class ApiErrorsTest extends TestCase
         // No action required (we don't map unknowns per the PRD)
         $this->assertArrayNotHasKey('action', $result);
     }
+
+    // 2026-12-08 14:26 +03: ERR034-ERR036 added from the API documentation, #2172
+    public function testErr034To036HaveDescriptionAndAction(): void
+    {
+        foreach (['ERR034', 'ERR035', 'ERR036'] as $code) {
+            $r = ApiErrors::enrichError(['result' => 'ERROR', 'code' => $code]);
+            $this->assertNotEmpty($r['description'], $code);
+            $this->assertNotEmpty($r['action'], $code);
+        }
+        $r = ApiErrors::enrichError(['result' => 'ERROR', 'code' => 'ERR034']);
+        $this->assertSame('Your IP is a banned proxy or VPN.', $r['description']);
+    }
+
+    // 2026-12-10 10:13 +03: ERR037 (HTTPS required) added, #466
+    public function testErr037HttpsRequired(): void
+    {
+        $r = ApiErrors::enrichError(['result' => 'ERROR', 'code' => 'ERR037']);
+        $this->assertStringContainsString('https://www.kwtsms.com/API/', $r['action']);
+    }
 }

@@ -225,6 +225,8 @@ $result = $sms->send('965XXXXXXXX,96512345678', 'Bulk announcement');
 Always save `msg-id` (needed for status/DLR lookups) and `balance-after`
 (avoids an extra `/balance/` call).
 
+Credit values (`points-charged`, `balance-after`, balance) use the exact decimal values when the API sends them.
+
 ---
 
 ### `validate()`

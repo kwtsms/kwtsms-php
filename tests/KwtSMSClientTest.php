@@ -1033,4 +1033,55 @@ class KwtSMSClientTest extends TestCase
         $this->assertStringEndsWith(' kwtsms-php/' . KwtSMS::VERSION, $ua);
         $this->assertLessThanOrEqual(64, strlen(explode(' ', KwtSMS::buildUserAgent(str_repeat('a', 200)))[0]));
     }
+
+    // 2026-12-09 15:34 +03: *-exact credit fields tests, fixture values from the live API (#2172)
+    public function testVerifyAndBalancePreferExact(): void
+    {
+        $this->client->mockResponses = [
+            ['result' => 'OK', 'available' => 44, 'purchased' => 0, 'available-exact' => 44.5, 'purchased-exact' => 0],
+            ['result' => 'OK', 'available' => 44, 'purchased' => 0, 'available-exact' => 44.5, 'purchased-exact' => 0],
+        ];
+        $this->assertSame([true, 44.5, ''], $this->client->verify());
+        $this->assertSame(44.5, $this->client->balance());
+    }
+
+    public function testBalanceWithoutExactKeepsPlainValues(): void
+    {
+        $this->client->mockResponses = [['result' => 'OK', 'available' => 44, 'purchased' => 100]];
+        $this->assertSame(44.0, $this->client->balance());
+        $this->assertSame(100.0, $this->client->purchased());
+    }
+
+    public function testSingleSendPrefersExact(): void
+    {
+        $this->client->mockResponses = [[
+            'result' => 'OK', 'msg-id' => 'M1', 'numbers' => 1,
+            'points-charged' => 3, 'balance-after' => 44,
+            'points-charged-exact' => 2.5, 'balance-after-exact' => 44.5,
+        ]];
+        $result = $this->client->send($this->kwtTestNumber(), 'Hello');
+        $this->assertSame(2.5, $result['points-charged']);
+        $this->assertSame(44.5, $result['balance-after']);
+        $this->assertSame(2.5, $result['points-charged-exact']);
+    }
+
+    public function testSingleSendWithoutExactUnchanged(): void
+    {
+        $this->client->mockResponses = [['result' => 'OK', 'msg-id' => 'M1', 'points-charged' => 3, 'balance-after' => 44]];
+        $result = $this->client->send($this->kwtTestNumber(), 'Hello');
+        $this->assertSame(3, $result['points-charged']);
+        $this->assertSame(44, $result['balance-after']);
+        $this->assertArrayNotHasKey('points-charged-exact', $result);
+    }
+
+    public function testBulkSendPrefersExact(): void
+    {
+        $this->client->mockResponses = [
+            ['result' => 'OK', 'msg-id' => 'B1', 'points-charged' => 3, 'balance-after' => 44, 'points-charged-exact' => 2.5, 'balance-after-exact' => 44.5],
+            ['result' => 'OK', 'msg-id' => 'B2', 'points-charged' => 1, 'balance-after' => 44, 'points-charged-exact' => 0.5, 'balance-after-exact' => 44.0],
+        ];
+        $result = $this->client->send($this->makeNumbers(201), 'Bulk test');
+        $this->assertSame(3.0, $result['points-charged']);
+        $this->assertSame(44.0, $result['balance-after']);
+    }
 }

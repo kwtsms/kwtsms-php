@@ -9,6 +9,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+- Error codes ERR034, ERR035, ERR036, ERR037 (HTTPS required).
+
+### Changed
+- Credit values use the exact decimal values when the API sends them.
+
 ---
 
 ## [1.8.1] 2026-11-06
