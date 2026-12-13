@@ -57,7 +57,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## [1.4.0] 2026-03-13
 
 ### Removed
-- `bin/kwtsms` CLI tool, now [kwtsms-cli](https://github.com/boxlinknet/kwtsms-cli). Remove the `"bin"` entry from `composer.json`.
+- `bin/kwtsms` CLI tool, now [kwtsms-cli](https://github.com/kwtsms/kwtsms-cli). Remove the `"bin"` entry from `composer.json`.
 
 ---
 
@@ -120,11 +120,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ---
 
 [Unreleased]: https://github.com/kwtsms/kwtsms-php/compare/v1.7.0...HEAD
-[1.7.0]: https://github.com/boxlinknet/kwtsms-php/compare/v1.6.0...v1.7.0
-[1.6.0]: https://github.com/boxlinknet/kwtsms-php/compare/v1.5.0...v1.6.0
-[1.5.0]: https://github.com/boxlinknet/kwtsms-php/compare/v1.4.0...v1.5.0
-[1.4.0]: https://github.com/boxlinknet/kwtsms-php/compare/v1.3.0...v1.4.0
-[1.3.0]: https://github.com/boxlinknet/kwtsms-php/compare/v1.2.0...v1.3.0
-[1.2.0]: https://github.com/boxlinknet/kwtsms-php/compare/v1.1.0...v1.2.0
-[1.1.0]: https://github.com/boxlinknet/kwtsms-php/compare/v1.0.0...v1.1.0
-[1.0.0]: https://github.com/boxlinknet/kwtsms-php/releases/tag/v1.0.0
+[1.7.0]: https://github.com/kwtsms/kwtsms-php/compare/v1.6.0...v1.7.0
+[1.6.0]: https://github.com/kwtsms/kwtsms-php/compare/v1.5.0...v1.6.0
+[1.5.0]: https://github.com/kwtsms/kwtsms-php/compare/v1.4.0...v1.5.0
+[1.4.0]: https://github.com/kwtsms/kwtsms-php/compare/v1.3.0...v1.4.0
+[1.3.0]: https://github.com/kwtsms/kwtsms-php/compare/v1.2.0...v1.3.0
+[1.2.0]: https://github.com/kwtsms/kwtsms-php/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/kwtsms/kwtsms-php/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/kwtsms/kwtsms-php/releases/tag/v1.0.0
