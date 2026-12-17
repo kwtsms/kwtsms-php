@@ -74,7 +74,7 @@ Create a `.env` file in your project root (add it to `.gitignore`):
 KWTSMS_USERNAME=php_username        # API user, NOT your phone number or website login
 KWTSMS_PASSWORD=php_password
 KWTSMS_SENDER_ID=KWT-SMS            # Replace with a private Sender ID before going live
-KWTSMS_TEST_MODE=1                  # 1, true or yes (any case) = test mode; any other value or unset = live
+KWTSMS_TEST_MODE=1                  # 1, true, yes or on (any case, spaces ignored) = test mode; any other value or unset = live
 KWTSMS_LOG_FILE=kwtsms.log          # Path for NDJSON request log. Leave empty to disable.
 ```
 

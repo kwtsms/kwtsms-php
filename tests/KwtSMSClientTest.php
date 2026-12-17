@@ -971,6 +971,11 @@ class KwtSMSClientTest extends TestCase
             'value true enables'    => ['true',  true],
             'value yes enables'     => ['yes',   true],
             'value TRUE enables'    => ['TRUE',  true],
+            'value on enables'      => ['on',    true],
+            'value Yes enables'     => ['Yes',   true],
+            'value padded TRUE'     => [' TRUE ', true],
+            'value no disables'     => ['no',    false],
+            'value off disables'    => ['off',   false],
             'value false disables'  => ['false', false],  // was broken before fix: (bool)'false' === true
             'value 0 disables'      => ['0',     false],
             'value empty disables'  => ['',      false],

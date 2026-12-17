@@ -145,7 +145,8 @@ class KwtSMS
         if ($raw_test === false) {
             $raw_test = (string) ($_ENV['KWTSMS_TEST_MODE'] ?? '');
         }
-        $test_mode = in_array(strtolower($raw_test), ['1', 'true', 'yes'], true);
+        // Same values as the other kwtSMS libraries: 1, true, yes, on, any case.
+        $test_mode = in_array(strtolower(trim($raw_test)), ['1', 'true', 'yes', 'on'], true);
 
         $raw_log = getenv('KWTSMS_LOG_FILE');
         if ($raw_log === false) {
