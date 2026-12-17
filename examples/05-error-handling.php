@@ -75,7 +75,7 @@ function send_safe(KwtSMS $sms, string $phone, string $message): void
             echo "   ℹ️  Sender ID not found or banned. Check sender ID registration.\n";
             break;
 
-        // 2026-10-22 15:38 +03: ERR028 wait was a hardcoded 15 s. Duplicate SMS protection is opt-in
+        // ERR028 wait was a hardcoded 15 s. Duplicate SMS protection is opt-in
         // per account and its window is set per account (10 s default), so match $dupWindow to yours.
         case 'ERR028':
             $dupWindow = 10;

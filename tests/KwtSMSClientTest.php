@@ -37,10 +37,10 @@ class TrackingMockKwtSMS extends KwtSMS
     }
 }
 
-// 2026-11-05 08:39 +03: sample numbers removed; tests that pass a number through validate()
+// sample numbers removed; tests that pass a number through validate()
 // read KWTSMS_TEST_NUMBER via the TestNumber trait (skip when unset), pass-through fields and
 // early-return tests use the placeholder, bulk tests keep generated numbers (post() mocked,
-// never the network), int-testnumber.
+// never the network).
 class KwtSMSClientTest extends TestCase
 {
     use TestNumber;
@@ -1016,7 +1016,7 @@ class KwtSMSClientTest extends TestCase
         $this->assertCount(0, $client->calls, 'post() should not be called with empty credentials');
     }
 
-    // 2026-11-05 14:10 +03: User-Agent identifies the library and the calling app (#939).
+    // User-Agent identifies the library and the calling app.
     public function testUserAgentDefaultIsLibraryToken(): void
     {
         $this->assertSame('kwtsms-php/' . KwtSMS::VERSION, $this->client->getUserAgent());
@@ -1039,7 +1039,7 @@ class KwtSMSClientTest extends TestCase
         $this->assertLessThanOrEqual(64, strlen(explode(' ', KwtSMS::buildUserAgent(str_repeat('a', 200)))[0]));
     }
 
-    // 2026-12-09 15:34 +03: *-exact credit fields tests, fixture values from the live API (#2172)
+    // *-exact credit fields tests, fixture values from the live API
     public function testVerifyAndBalancePreferExact(): void
     {
         $this->client->mockResponses = [

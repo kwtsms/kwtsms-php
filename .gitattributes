@@ -1,4 +1,4 @@
-# 2026-11-06 01:03 +03: keep dev and CI files out of the Packagist dist zip (and out of vendor copies in WHMCS and OpenCart), ci-dryrun-all
+# keep dev and CI files out of the Packagist dist zip (and out of vendor copies in WHMCS and OpenCart)
 /.github export-ignore
 /tests export-ignore
 /examples/docs export-ignore
@@ -7,5 +7,5 @@
 /.gitignore export-ignore
 /.gitattributes export-ignore
 /.env.example export-ignore
-# 2026-11-06 11:14 +03: examples stay in the repo but out of the dist zip (vendor copies in plugins), release 1.8.1
+# examples stay in the repo but out of the dist zip (vendor copies in plugins), release 1.8.1
 /examples export-ignore

@@ -36,12 +36,12 @@ class KwtSMS
 
     /**
      * Library version, sent in the User-Agent. The release workflow fails when it differs from the tag.
-     * 2026-11-05 14:10 +03: added so kwtSMS can count accounts per integration (int-measure-signups, #939).
+     * added so kwtSMS can count accounts per integration.
      * @var string
      */
     public const VERSION = '1.8.1';
 
-    /** @var string User-Agent sent on every API call (2026-11-05 14:10 +03, #939) */
+    /** @var string User-Agent sent on every API call */
     private $user_agent;
 
     /**
@@ -62,7 +62,7 @@ class KwtSMS
         string $log_file = 'kwtsms.log',
         string $app_name = ''
     ) {
-        // 2026-11-05 14:10 +03: identify the caller to the API (name and version only, no personal data), #939.
+        // identify the caller to the API (name and version only, no personal data).
         $this->user_agent = self::buildUserAgent($app_name);
         // Strip embedded newlines from credentials to prevent env-injection if
         // these values are ever written back to a .env file or a log entry.
@@ -159,7 +159,7 @@ class KwtSMS
 
     /**
      * The User-Agent this client sends: "[app token ]kwtsms-php/<VERSION>".
-     * 2026-11-05 14:10 +03: added for per-integration counts (#939).
+     * added for per-integration counts.
      */
     public function getUserAgent(): string
     {
@@ -169,12 +169,12 @@ class KwtSMS
     /**
      * Build the User-Agent from an optional app token. The token is caller input, so control characters
      * (CR/LF would split the header) are removed, whitespace becomes '-', and it is cut to 64 characters.
-     * 2026-11-05 14:10 +03: added for per-integration counts (#939).
+     * added for per-integration counts.
      */
     public static function buildUserAgent(string $app_name = ''): string
     {
-        // 2026-11-05 14:23 +03: whitespace to '-' first, then keep printable ASCII only (a header must be
-        // ASCII; same rule as the other kwtSMS libraries), #939.
+        // whitespace to '-' first, then keep printable ASCII only (a header must be
+        // ASCII; same rule as the other kwtSMS libraries).
         $app = (string) preg_replace('/\s+/', '-', trim($app_name));
         $app = trim((string) preg_replace('/[^\x21-\x7E]+/', '', $app), '-');
         $app = substr($app, 0, 64);
@@ -204,8 +204,8 @@ class KwtSMS
             'Content-Type: application/json',
             'Accept: application/json',
         ]);
-        // 2026-11-05 14:10 +03: 'kwtsms-php/<version>', prefixed by the app token when given (#939).
-        // 2026-11-08 12:08 +03: only when non-empty (curl needs a non-empty string; phpstan 2 level 8), php-pr15-phpstan2
+        // 'kwtsms-php/<version>', prefixed by the app token when given.
+        // only when non-empty (curl needs a non-empty string; phpstan 2 level 8), php-pr15-phpstan2
         if ($this->user_agent !== '') {
             curl_setopt($ch, CURLOPT_USERAGENT, $this->user_agent);
         }
@@ -364,7 +364,7 @@ class KwtSMS
             'error' => $error,
         ];
 
-        // 2026-11-05 13:12 +03: check json_encode() before appending the newline; the old check on the
+        // check json_encode() before appending the newline; the old check on the
         // concatenated string was always true, so a failed encode wrote a blank line (PHPStan 2, PR #15).
         $json = json_encode($entry);
         if ($json !== false) {
@@ -374,7 +374,7 @@ class KwtSMS
     }
 
     /**
-     * 2026-12-09 15:34 +03: prefer *-exact credit fields (#2172)
+     * prefer *-exact credit fields
      * Use the decimal *-exact credit fields when the API sends them (accounts with a credit
      * factor above 1.00): the plain key then carries the exact value, the *-exact key is kept.
      *
@@ -398,7 +398,7 @@ class KwtSMS
     {
         $response = $this->post('balance', []);
 
-        $response = $this->prefer_exact($response); // 2026-12-09 15:34 +03: prefer *-exact credit fields (#2172)
+        $response = $this->prefer_exact($response); // prefer *-exact credit fields
         if (isset($response['result']) && $response['result'] === 'OK') {
             $balance = (float) ($response['available'] ?? 0);
             $this->purchased = (float) ($response['purchased'] ?? 0);
@@ -415,7 +415,7 @@ class KwtSMS
     {
         $response = $this->post('balance', []);
 
-        $response = $this->prefer_exact($response); // 2026-12-09 15:34 +03: prefer *-exact credit fields (#2172)
+        $response = $this->prefer_exact($response); // prefer *-exact credit fields
         if (isset($response['result']) && $response['result'] === 'OK') {
             $this->purchased = (float) ($response['purchased'] ?? 0);
             return (float) ($response['available'] ?? 0);
@@ -527,7 +527,7 @@ class KwtSMS
                 break; // Break retry loop on success or definitive error
             }
 
-            $response = $this->prefer_exact($response); // 2026-12-09 15:34 +03: prefer *-exact credit fields (#2172)
+            $response = $this->prefer_exact($response); // prefer *-exact credit fields
             if (isset($response['result']) && $response['result'] === 'OK') {
                 $hasSuccess = true;
                 if (isset($response['msg-id'])) {
@@ -717,7 +717,7 @@ class KwtSMS
             }
 
             try {
-                $response = $this->prefer_exact($this->post('send', $payload)); // 2026-12-09 15:34 +03: prefer *-exact credit fields (#2172)
+                $response = $this->prefer_exact($this->post('send', $payload)); // prefer *-exact credit fields
             } catch (\Throwable $e) {
                 // The request may already be out (a throw after the reply is just as likely): keep the ref as unknown, never release it.
                 if ($clientRef !== null) {

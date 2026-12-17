@@ -43,7 +43,7 @@ jobs:
         if: matrix.php == '8.3'
         run: composer audit
 
-      # 2026-11-07 02:07 +03: run the unit tests on every PHP version (live API tests skip: CI has no credentials). q-track-tests
+      # run the unit tests on every PHP version (live API tests skip: CI has no credentials).
       - name: Unit tests
         run: vendor/bin/phpunit
 

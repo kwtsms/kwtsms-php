@@ -30,8 +30,8 @@ class ApiErrors
             'description' => 'This account is blocked.',
             'action' => 'Contact kwtSMS support.',
         ],
-        // 2026-11-05 08:39 +03: ERR006/ERR025 action text uses the placeholder 965XXXXXXXX
-        // instead of a sample mobile number (sample numbers belong to real people), int-testnumber.
+        // ERR006/ERR025 action text uses the placeholder 965XXXXXXXX
+        // instead of a sample mobile number (sample numbers belong to real people).
         'ERR006' => [
             'description' => 'No valid phone numbers.',
             'action' => 'Make sure each number includes the country code (e.g., 965XXXXXXXX for Kuwait, not XXXXXXXX).',
@@ -100,7 +100,7 @@ class ApiErrors
             'description' => 'HTML tags are not allowed in the message.',
             'action' => 'Remove any HTML content and try again.',
         ],
-        // 2026-10-22 15:38 +03: ERR028 text corrected, duplicate SMS protection is opt-in per account with a per-account window (10 s default), not a fixed 15 s.
+        // ERR028 text corrected, duplicate SMS protection is opt-in per account with a per-account window (10 s default), not a fixed 15 s.
         'ERR028' => [
             'description' => 'Sent to the same number too soon.',
             'action' => "Wait for the account's duplicate SMS window (10 seconds by default) before resending.",
@@ -125,7 +125,7 @@ class ApiErrors
             'description' => 'No active coverage found.',
             'action' => 'Contact kwtSMS support.',
         ],
-        // 2026-12-08 14:26 +03: ERR034-ERR036 added from the API documentation (#sec-errors), #2172.
+        // ERR034-ERR036 added from the API documentation (#sec-errors).
         'ERR034' => [
             'description' => 'Your IP is a banned proxy or VPN.',
             'action' => 'Send from a normal connection.',
@@ -138,7 +138,7 @@ class ApiErrors
             'description' => 'Emoji are not supported.',
             'action' => 'Remove emoji from the message and try again.',
         ],
-        // 2026-12-10 10:13 +03: ERR037 added (HTTPS required, live 2027-01-01), #466.
+        // ERR037 added (HTTPS required).
         'ERR037' => [
             'description' => 'HTTPS required: plain http is no longer accepted.',
             'action' => 'Use https://www.kwtsms.com/API/ (HTTPS). Plain http is refused from 2027-01-01.',
