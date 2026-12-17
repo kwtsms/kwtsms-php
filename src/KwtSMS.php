@@ -22,6 +22,15 @@ class KwtSMS
     /** @var float|null */
     private $purchased;
 
+    /** Longest client_ref accepted. */
+    public const CLIENT_REF_MAX_LENGTH = 128;
+
+    /** Most client_ref entries kept in memory; the oldest is dropped first. */
+    public const CLIENT_REF_MAX_ENTRIES = 1000;
+
+    /** @var array<string, array{state: string, result: array<string, mixed>|null}> In-process only, never sent to the API. */
+    private $refs = [];
+
     /** @var string */
     private const API_BASE = 'https://www.kwtsms.com/API';
 
@@ -174,26 +183,15 @@ class KwtSMS
     }
 
     /**
-     * @param string $endpoint
-     * @param array<string, mixed> $payload
-     * @return array<string, mixed>
+     * One HTTPS POST. Kept separate so the outcome rules can be tested without a network.
+     *
+     * @return array{body: string|false, http: int, errno: int, error: string, connected: bool}
      */
-    protected function post(string $endpoint, array $payload): array
+    protected function transport(string $url, string $json): array
     {
-        // Base inject credentials
-        $payload['username'] = $this->username;
-        $payload['password'] = $this->password;
-
-        $json = json_encode($payload);
-        if ($json === false) {
-            return ApiErrors::enrichError(['result' => 'ERROR', 'code' => 'ERR999', 'description' => 'JSON encode error: ' . json_last_error_msg()]);
-        }
-
-        $url = self::API_BASE . '/' . trim($endpoint, '/') . '/';
-
         $ch = curl_init($url);
         if ($ch === false) {
-            return ApiErrors::enrichError(['result' => 'ERROR', 'code' => 'ERR999', 'description' => 'Failed to initialize curl']);
+            return ['body' => false, 'http' => 0, 'errno' => -1, 'error' => 'Failed to initialize curl', 'connected' => false];
         }
 
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
@@ -214,9 +212,82 @@ class KwtSMS
         // Critical: Do NOT use CURLOPT_FAILONERROR because we *need* the 4xx/5xx body for API errors!
 
         $responseBody = curl_exec($ch);
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $errno = curl_errno($ch);
         $error = curl_error($ch);
+        // PRETRANSFER_TIME is 0 until connect and TLS are done and the request is ready to go out.
+        $connected = (float) curl_getinfo($ch, CURLINFO_PRETRANSFER_TIME) > 0;
         curl_close($ch);
+
+        return [
+            'body' => is_string($responseBody) ? $responseBody : false,
+            'http' => $httpCode,
+            'errno' => $errno,
+            'error' => $error,
+            'connected' => $connected,
+        ];
+    }
+
+    /**
+     * True when a failed or unusable answer may still mean kwtSMS got the request.
+     *
+     * @param array{body: string|false, http: int, errno: int, error: string, connected: bool} $t
+     */
+    private static function requestMayHaveReached(array $t): bool
+    {
+        if ($t['body'] === false || $t['body'] === '') {
+            // Resolve, connect and TLS failures (and a timeout before connecting) never reached the server.
+            return $t['errno'] === 0 || $t['connected'];
+        }
+        if (!is_array(json_decode($t['body'], true))) {
+            return true; // 5xx page or any non-JSON body
+        }
+
+        return false;
+    }
+
+    /**
+     * The result handed back when a send may have been accepted but the answer was lost.
+     *
+     * @return array<string, mixed>
+     */
+    private static function unknownOutcome(string $description): array
+    {
+        return ApiErrors::enrichError([
+            'result' => 'ERROR',
+            'code' => 'UNKNOWN_OUTCOME',
+            'description' => $description,
+        ]);
+    }
+
+    /**
+     * @param string $endpoint
+     * @param array<string, mixed> $payload
+     * @return array<string, mixed>
+     */
+    protected function post(string $endpoint, array $payload): array
+    {
+        // Base inject credentials
+        $payload['username'] = $this->username;
+        $payload['password'] = $this->password;
+
+        $json = json_encode($payload);
+        if ($json === false) {
+            return ApiErrors::enrichError(['result' => 'ERROR', 'code' => 'ERR999', 'description' => 'JSON encode error: ' . json_last_error_msg()]);
+        }
+
+        $url = self::API_BASE . '/' . trim($endpoint, '/') . '/';
+
+        $t = $this->transport($url, $json);
+        if ($t['errno'] === -1) {
+            return ApiErrors::enrichError(['result' => 'ERROR', 'code' => 'ERR999', 'description' => 'Failed to initialize curl']);
+        }
+
+        $responseBody = $t['body'];
+        $httpCode = $t['http'];
+        $error = $t['error'];
+        // A send that failed after the request may have reached kwtSMS has an unknown outcome.
+        $maybeSent = $endpoint === 'send' && self::requestMayHaveReached($t);
 
         if ($responseBody === false || $responseBody === '') {
             $err = [
@@ -224,6 +295,9 @@ class KwtSMS
                 'code' => 'ERR999',
                 'description' => $error ? 'Network error: ' . $error : 'Empty response from API',
             ];
+            if ($maybeSent) {
+                $err = self::unknownOutcome($err['description']);
+            }
             $this->log($endpoint, $payload, $err, false, $err['description']);
             return ApiErrors::enrichError($err);
         }
@@ -237,6 +311,9 @@ class KwtSMS
                 'code' => 'ERR999',
                 'description' => 'Invalid JSON from API. HTTP Code: ' . $httpCode,
             ];
+            if ($maybeSent) {
+                $err = self::unknownOutcome($err['description']);
+            }
             $this->log($endpoint, $payload, $err, false, 'Invalid JSON from API');
             return ApiErrors::enrichError($err);
         }
@@ -554,10 +631,20 @@ class KwtSMS
      * @param string|array<int, string> $mobile
      * @param string $message
      * @param string|null $sender
+     * @param string|null $clientRef  Optional reference (max 128 characters, up to 200 numbers per call). A repeat
+     *                                of the same reference in this object is not sent again. Never sent to the API.
      * @return array<string, mixed>
      */
-    public function send($mobile, string $message, ?string $sender = null): array
+    public function send($mobile, string $message, ?string $sender = null, ?string $clientRef = null): array
     {
+        if ($clientRef !== null && ($clientRef === '' || strlen($clientRef) > self::CLIENT_REF_MAX_LENGTH)) {
+            return ApiErrors::enrichError([
+                'result' => 'ERROR',
+                'code' => 'ERR_INVALID_INPUT',
+                'description' => 'clientRef must be 1 to ' . self::CLIENT_REF_MAX_LENGTH . ' characters. Nothing was sent.',
+            ]);
+        }
+
         if ($this->username === '' || $this->password === '') {
             return ApiErrors::enrichError([
                 'result' => 'ERROR',
@@ -613,7 +700,25 @@ class KwtSMS
                 'test' => $this->test_mode ? 1 : 0,
             ];
 
-            $response = $this->prefer_exact($this->post('send', $payload)); // 2026-12-09 15:34 +03: prefer *-exact credit fields (#2172)
+            if ($clientRef !== null) {
+                $early = $this->refBegin($clientRef);
+                if ($early !== null) {
+                    return $early;
+                }
+            }
+
+            try {
+                $response = $this->prefer_exact($this->post('send', $payload)); // 2026-12-09 15:34 +03: prefer *-exact credit fields (#2172)
+            } catch (\Throwable $e) {
+                if ($clientRef !== null) {
+                    $this->refEnd($clientRef, null);
+                }
+                throw $e;
+            }
+
+            if ($clientRef !== null) {
+                $this->refEnd($clientRef, $response);
+            }
 
             if (!empty($rejected)) {
                 $response['invalid'] = $rejected;
@@ -624,6 +729,58 @@ class KwtSMS
 
         // Bulk flow (> 200 items)
         return $this->send_bulk($valid_list, $rejected, $cleaned_message, $sender);
+    }
+
+    /**
+     * Claim a client_ref. Returns a result to hand back (nothing is sent), or null to go ahead.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function refBegin(string $ref): ?array
+    {
+        $key = 'r:' . $ref;
+        if (!isset($this->refs[$key])) {
+            $this->refs[$key] = ['state' => 'pending', 'result' => null];
+            while (count($this->refs) > self::CLIENT_REF_MAX_ENTRIES) {
+                unset($this->refs[(string) array_key_first($this->refs)]);
+            }
+
+            return null;
+        }
+        $entry = $this->refs[$key];
+        if ($entry['state'] === 'pending' || $entry['result'] === null) {
+            return [
+                'result' => 'ERROR',
+                'code' => 'SEND_IN_PROGRESS',
+                'description' => 'A send with this clientRef is still running. Nothing was sent.',
+                'action' => 'Wait for the first send to finish before you use this clientRef again.',
+            ];
+        }
+        $out = $entry['result'];
+        if (($out['result'] ?? '') === 'OK') {
+            $out['already_sent'] = true;
+            $out['note'] = 'Already sent with this clientRef. Nothing was sent again.';
+        }
+
+        return $out;
+    }
+
+    /**
+     * Keep an OK or unknown result for the reference; forget it after any other error.
+     *
+     * @param array<string, mixed>|null $result
+     */
+    private function refEnd(string $ref, ?array $result): void
+    {
+        $key = 'r:' . $ref;
+        if ($result !== null && (($result['result'] ?? '') === 'OK' || ($result['code'] ?? '') === 'UNKNOWN_OUTCOME')) {
+            if (isset($this->refs[$key])) {
+                $this->refs[$key] = ['state' => 'done', 'result' => $result];
+            }
+
+            return;
+        }
+        unset($this->refs[$key]);
     }
 
     /**

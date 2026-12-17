@@ -183,7 +183,7 @@ $result = $sms->send('965XXXXXXXX,96512345678', 'Bulk announcement');
 - Cleans the message via `MessageUtils::clean_message()` (see below)
 - Returns ERR009 locally (no API call, no credits consumed) if the message is empty or becomes empty after cleaning
 - Splits >200 numbers into 200-number batches with 0.5s inter-batch delay
-- Retries ERR013 (queue full) automatically: 30s, 60s, 120s backoff, up to 4 attempts
+- Bulk sends (>200 numbers) retry ERR013 (queue full) automatically: 30s, 60s, 120s backoff, up to 4 attempts; a single send returns ERR013
 
 **Success response (single / ≤200 numbers):**
 
@@ -219,6 +219,18 @@ $result = $sms->send('965XXXXXXXX,96512345678', 'Bulk announcement');
   "code": "ERR006",
   "description": "No valid phone numbers.",
   "action": "Make sure each number includes the country code (e.g. 965XXXXXXXX)."
+}
+```
+
+**Unknown outcome and `clientRef`:**
+
+- If a send may have reached kwtSMS but the answer was lost (timeout after connecting, connection reset, empty reply, 5xx or non-JSON body), the result is `code` `UNKNOWN_OUTCOME`. Check the Sending Queue or message reports in your account before you send again. It is never retried automatically. `ERR999` means the request never reached kwtSMS (DNS, connect or TLS failure).
+- Optional fourth argument `$clientRef` (max 128 characters, up to 200 numbers per call, kept in this object only, never sent to the API): the same reference after an OK or unknown result returns that result and sends nothing. An API error does not keep the reference.
+
+```php
+$result = $sms->send('965XXXXXXXX', 'Your code is 123456', null, 'order-1042-otp');
+if (($result['code'] ?? '') === 'UNKNOWN_OUTCOME') {
+    echo $result['action']; // check the account before you send again
 }
 ```
 
@@ -427,7 +439,8 @@ Never expose raw `ERR0XX` codes to end users.
 | Country not supported | ERR026 | "SMS delivery to this country is not available." |
 | Rate limited | ERR028 | "Please wait before requesting another code." |
 | Message rejected | ERR031, ERR032 | "Your message could not be sent. Please try again." |
-| Queue full | ERR013 | Handled automatically by bulk retry; surface only if all retries fail |
+| Queue full | ERR013 | Bulk sends retry automatically; a single send returns it, wait and send again |
+| Outcome unknown | UNKNOWN_OUTCOME | "We could not confirm the message. Please check before you send again." |
 | Network error | ERR999 | "Could not connect to SMS service. Please try again." |
 
 ---
