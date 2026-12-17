@@ -41,6 +41,10 @@ class IntegrationTest extends TestCase
 
     public function testWrongCredentials(): void
     {
+        // Live call: runs only with real credentials, so plain unit runs and CI never send failed logins.
+        if (!$this->isConfigured()) {
+            $this->markTestSkipped('No real credentials provided.');
+        }
         $badClient = new KwtSMS('php_username', 'php_password_invalid', 'KWT-SMS', true);
         [$ok, $bal, $err] = $badClient->verify();
 
