@@ -39,7 +39,7 @@ class KwtSMS
      * added so kwtSMS can count accounts per integration.
      * @var string
      */
-    public const VERSION = '1.8.1';
+    public const VERSION = '1.9.0';
 
     /** @var string User-Agent sent on every API call */
     private $user_agent;
