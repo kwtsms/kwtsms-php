@@ -139,6 +139,40 @@ class UnknownOutcomeTest extends TestCase
         $this->assertSame('UNKNOWN_OUTCOME', $r['errors'][0]['code']);
     }
 
+    public function testJson502WithoutResultKeyIsUnknown(): void
+    {
+        $c = $this->client();
+        $c->queue = [TransportStubKwtSMS::reply(502, '{"message":"bad gateway"}'), TransportStubKwtSMS::ok()];
+        $this->assertUnknown($c->send(self::NUMBER, 'Hi'));
+        $this->assertSame(1, $c->requests);
+    }
+
+    public function testJson200WithoutResultKeyIsUnknown(): void
+    {
+        $c = $this->client();
+        $c->queue = [TransportStubKwtSMS::reply(200, '{"message":"hi"}')];
+        $this->assertUnknown($c->send(self::NUMBER, 'Hi'));
+    }
+
+    public function testThrowAfterTheRequestKeepsTheRef(): void
+    {
+        $c = $this->client();
+        $c->queue = [
+            static function (): array {
+                throw new \RuntimeException('boom');
+            },
+            TransportStubKwtSMS::ok(),
+        ];
+        try {
+            $c->send(self::NUMBER, 'Hi', null, 'ref-throw');
+            $this->fail('expected the exception');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('boom', $e->getMessage());
+        }
+        $this->assertUnknown($c->send(self::NUMBER, 'Hi', null, 'ref-throw'));
+        $this->assertSame(1, $c->requests);
+    }
+
     public function testClientRefRepeatAfterOkSendsOnce(): void
     {
         $c = $this->client();

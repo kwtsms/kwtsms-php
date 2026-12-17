@@ -240,11 +240,13 @@ class KwtSMS
             // Resolve, connect and TLS failures (and a timeout before connecting) never reached the server.
             return $t['errno'] === 0 || $t['connected'];
         }
-        if (!is_array(json_decode($t['body'], true))) {
+        $decoded = json_decode($t['body'], true);
+        if (!is_array($decoded)) {
             return true; // 5xx page or any non-JSON body
         }
 
-        return false;
+        // A gateway or proxy answer (5xx, or JSON without a "result" key) is not a verdict from kwtSMS.
+        return $t['http'] >= 500 || !array_key_exists('result', $decoded);
     }
 
     /**
@@ -316,6 +318,12 @@ class KwtSMS
                 $err = self::unknownOutcome($err['description']);
             }
             $this->log($endpoint, $payload, $err, false, 'Invalid JSON from API');
+            return ApiErrors::enrichError($err);
+        }
+
+        if ($maybeSent) {
+            $err = self::unknownOutcome('Unexpected reply from API. HTTP Code: ' . $httpCode);
+            $this->log($endpoint, $payload, $err, false, $err['description']);
             return ApiErrors::enrichError($err);
         }
 
@@ -711,8 +719,9 @@ class KwtSMS
             try {
                 $response = $this->prefer_exact($this->post('send', $payload)); // 2026-12-09 15:34 +03: prefer *-exact credit fields (#2172)
             } catch (\Throwable $e) {
+                // The request may already be out (a throw after the reply is just as likely): keep the ref as unknown, never release it.
                 if ($clientRef !== null) {
-                    $this->refEnd($clientRef, null);
+                    $this->refEnd($clientRef, self::unknownOutcome('Send failed with an exception: ' . $e->getMessage()));
                 }
                 throw $e;
             }
