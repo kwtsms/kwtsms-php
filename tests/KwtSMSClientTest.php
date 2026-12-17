@@ -37,10 +37,10 @@ class TrackingMockKwtSMS extends KwtSMS
     }
 }
 
-// 2026-11-05 08:39 +03: sample numbers removed; tests that pass a number through validate()
+// sample numbers removed; tests that pass a number through validate()
 // read KWTSMS_TEST_NUMBER via the TestNumber trait (skip when unset), pass-through fields and
 // early-return tests use the placeholder, bulk tests keep generated numbers (post() mocked,
-// never the network), int-testnumber.
+// never the network).
 class KwtSMSClientTest extends TestCase
 {
     use TestNumber;
@@ -971,6 +971,11 @@ class KwtSMSClientTest extends TestCase
             'value true enables'    => ['true',  true],
             'value yes enables'     => ['yes',   true],
             'value TRUE enables'    => ['TRUE',  true],
+            'value on enables'      => ['on',    true],
+            'value Yes enables'     => ['Yes',   true],
+            'value padded TRUE'     => [' TRUE ', true],
+            'value no disables'     => ['no',    false],
+            'value off disables'    => ['off',   false],
             'value false disables'  => ['false', false],  // was broken before fix: (bool)'false' === true
             'value 0 disables'      => ['0',     false],
             'value empty disables'  => ['',      false],
@@ -1011,7 +1016,7 @@ class KwtSMSClientTest extends TestCase
         $this->assertCount(0, $client->calls, 'post() should not be called with empty credentials');
     }
 
-    // 2026-11-05 14:10 +03: User-Agent identifies the library and the calling app (#939).
+    // User-Agent identifies the library and the calling app.
     public function testUserAgentDefaultIsLibraryToken(): void
     {
         $this->assertSame('kwtsms-php/' . KwtSMS::VERSION, $this->client->getUserAgent());
@@ -1032,5 +1037,56 @@ class KwtSMSClientTest extends TestCase
         $this->assertStringNotContainsString(' X-Injected', $ua);
         $this->assertStringEndsWith(' kwtsms-php/' . KwtSMS::VERSION, $ua);
         $this->assertLessThanOrEqual(64, strlen(explode(' ', KwtSMS::buildUserAgent(str_repeat('a', 200)))[0]));
+    }
+
+    // *-exact credit fields tests, fixture values from the live API
+    public function testVerifyAndBalancePreferExact(): void
+    {
+        $this->client->mockResponses = [
+            ['result' => 'OK', 'available' => 44, 'purchased' => 0, 'available-exact' => 44.5, 'purchased-exact' => 0],
+            ['result' => 'OK', 'available' => 44, 'purchased' => 0, 'available-exact' => 44.5, 'purchased-exact' => 0],
+        ];
+        $this->assertSame([true, 44.5, ''], $this->client->verify());
+        $this->assertSame(44.5, $this->client->balance());
+    }
+
+    public function testBalanceWithoutExactKeepsPlainValues(): void
+    {
+        $this->client->mockResponses = [['result' => 'OK', 'available' => 44, 'purchased' => 100]];
+        $this->assertSame(44.0, $this->client->balance());
+        $this->assertSame(100.0, $this->client->purchased());
+    }
+
+    public function testSingleSendPrefersExact(): void
+    {
+        $this->client->mockResponses = [[
+            'result' => 'OK', 'msg-id' => 'M1', 'numbers' => 1,
+            'points-charged' => 3, 'balance-after' => 44,
+            'points-charged-exact' => 2.5, 'balance-after-exact' => 44.5,
+        ]];
+        $result = $this->client->send($this->kwtTestNumber(), 'Hello');
+        $this->assertSame(2.5, $result['points-charged']);
+        $this->assertSame(44.5, $result['balance-after']);
+        $this->assertSame(2.5, $result['points-charged-exact']);
+    }
+
+    public function testSingleSendWithoutExactUnchanged(): void
+    {
+        $this->client->mockResponses = [['result' => 'OK', 'msg-id' => 'M1', 'points-charged' => 3, 'balance-after' => 44]];
+        $result = $this->client->send($this->kwtTestNumber(), 'Hello');
+        $this->assertSame(3, $result['points-charged']);
+        $this->assertSame(44, $result['balance-after']);
+        $this->assertArrayNotHasKey('points-charged-exact', $result);
+    }
+
+    public function testBulkSendPrefersExact(): void
+    {
+        $this->client->mockResponses = [
+            ['result' => 'OK', 'msg-id' => 'B1', 'points-charged' => 3, 'balance-after' => 44, 'points-charged-exact' => 2.5, 'balance-after-exact' => 44.5],
+            ['result' => 'OK', 'msg-id' => 'B2', 'points-charged' => 1, 'balance-after' => 44, 'points-charged-exact' => 0.5, 'balance-after-exact' => 44.0],
+        ];
+        $result = $this->client->send($this->makeNumbers(201), 'Bulk test');
+        $this->assertSame(3.0, $result['points-charged']);
+        $this->assertSame(44.0, $result['balance-after']);
     }
 }

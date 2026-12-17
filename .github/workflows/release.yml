@@ -31,7 +31,7 @@ jobs:
           key: php-${{ matrix.php }}-composer-${{ hashFiles('composer.json') }}
           restore-keys: php-${{ matrix.php }}-composer-
 
-      # 2026-11-05 14:10 +03: KwtSMS::VERSION is sent in the User-Agent, so it must equal the tag (#939).
+      # KwtSMS::VERSION is sent in the User-Agent, so it must equal the tag.
       - name: Check KwtSMS::VERSION matches the tag
         run: |
           v=$(grep -oE "VERSION = '[^']+'" src/KwtSMS.php | cut -d"'" -f2)

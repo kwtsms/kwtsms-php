@@ -26,8 +26,8 @@ class MockKwtSMS extends KwtSMS
     }
 }
 
-// 2026-11-05 08:39 +03: sends use KWTSMS_TEST_NUMBER via the TestNumber trait (skip when
-// unset) instead of a hardcoded sample number; post() is mocked, no network, int-testnumber.
+// sends use KWTSMS_TEST_NUMBER via the TestNumber trait (skip when
+// unset) instead of a hardcoded sample number; post() is mocked, no network.
 class ApiErrorsTest extends TestCase
 {
     use TestNumber;
@@ -131,7 +131,7 @@ class ApiErrorsTest extends TestCase
 
         $this->assertSame('ERROR', $result['result']);
         $this->assertSame('ERR028', $result['code']);
-        // 2026-10-22 15:38 +03: ERR028 action no longer states a fixed 15 s window.
+        // ERR028 action no longer states a fixed 15 s window.
         $this->assertStringContainsString('10 seconds by default', $result['action']);
     }
 
@@ -165,5 +165,24 @@ class ApiErrorsTest extends TestCase
         $this->assertSame('The server is on fire', $result['description']);
         // No action required (we don't map unknowns per the PRD)
         $this->assertArrayNotHasKey('action', $result);
+    }
+
+    // ERR034-ERR036 added from the API documentation
+    public function testErr034To036HaveDescriptionAndAction(): void
+    {
+        foreach (['ERR034', 'ERR035', 'ERR036'] as $code) {
+            $r = ApiErrors::enrichError(['result' => 'ERROR', 'code' => $code]);
+            $this->assertNotEmpty($r['description'], $code);
+            $this->assertNotEmpty($r['action'], $code);
+        }
+        $r = ApiErrors::enrichError(['result' => 'ERROR', 'code' => 'ERR034']);
+        $this->assertSame('Your IP is a banned proxy or VPN.', $r['description']);
+    }
+
+    // ERR037 (HTTPS required) added
+    public function testErr037HttpsRequired(): void
+    {
+        $r = ApiErrors::enrichError(['result' => 'ERROR', 'code' => 'ERR037']);
+        $this->assertStringContainsString('https://www.kwtsms.com/API/', $r['action']);
     }
 }

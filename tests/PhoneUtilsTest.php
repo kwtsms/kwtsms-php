@@ -5,9 +5,9 @@ namespace KwtSMS\Tests;
 use KwtSMS\PhoneUtils;
 use PHPUnit\Framework\TestCase;
 
-// 2026-11-05 08:39 +03: Kuwait sample numbers removed; tests that need one read
+// Kuwait sample numbers removed; tests that need one read
 // KWTSMS_TEST_NUMBER through the TestNumber trait (skip when unset), providers yield the
-// variant kind only so dataset names never hold the number, int-testnumber.
+// variant kind only so dataset names never hold the number.
 class PhoneUtilsTest extends TestCase
 {
     use TestNumber;

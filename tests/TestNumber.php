@@ -2,8 +2,6 @@
 
 /**
  * FILE:      tests/TestNumber.php
- * CREATED:   2026-11-05 08:39 +03
- * TASK:      int-testnumber
  * AUTHOR:    M Alhassoun
  * WHAT:      Shared test helper trait: the test phone number and its format variants.
  * WHY:       Tests must not hardcode a phone number (sample numbers belong to real people).

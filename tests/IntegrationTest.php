@@ -5,8 +5,8 @@ namespace KwtSMS\Tests;
 use KwtSMS\KwtSMS;
 use PHPUnit\Framework\TestCase;
 
-// 2026-11-05 08:39 +03: live sends and validations use only KWTSMS_TEST_NUMBER via the
-// TestNumber trait (skip when unset), never a hardcoded sample number, int-testnumber.
+// live sends and validations use only KWTSMS_TEST_NUMBER via the
+// TestNumber trait (skip when unset), never a hardcoded sample number.
 class IntegrationTest extends TestCase
 {
     use TestNumber;
@@ -41,6 +41,10 @@ class IntegrationTest extends TestCase
 
     public function testWrongCredentials(): void
     {
+        // Live call: runs only with real credentials, so plain unit runs and CI never send failed logins.
+        if (!$this->isConfigured()) {
+            $this->markTestSkipped('No real credentials provided.');
+        }
         $badClient = new KwtSMS('php_username', 'php_password_invalid', 'KWT-SMS', true);
         [$ok, $bal, $err] = $badClient->verify();
 
@@ -364,7 +368,7 @@ class IntegrationTest extends TestCase
             $this->markTestSkipped('No real credentials provided.');
         }
 
-        // 2026-11-07 00:01 +03: a well-formed (32 hex) id that does not exist; a malformed id gets ERR002 from the API, which is not what this tests (fix-php-itests)
+        // a well-formed (32 hex) id that does not exist; a malformed id gets ERR002 from the API, which is not what this tests (fix-php-itests)
         $result = $this->client->status('ffffffffffffffffffffffffffffffff');
 
         $this->assertSame('ERROR', $result['result']);
@@ -378,7 +382,7 @@ class IntegrationTest extends TestCase
             $this->markTestSkipped('No real credentials provided.');
         }
 
-        // 2026-11-07 00:01 +03: a well-formed (32 hex) id that does not exist; a malformed id gets ERR002 from the API, which is not what this tests (fix-php-itests)
+        // a well-formed (32 hex) id that does not exist; a malformed id gets ERR002 from the API, which is not what this tests (fix-php-itests)
         $result = $this->client->dlr('ffffffffffffffffffffffffffffffff');
 
         $this->assertSame('ERROR', $result['result']);

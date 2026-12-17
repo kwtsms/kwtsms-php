@@ -9,6 +9,20 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.9.0] 2026-12-20
+
+### Added
+- Unknown outcome: a send that may have reached kwtSMS without an answer returns UNKNOWN_OUTCOME and is never retried automatically.
+- Optional client_ref: a repeated send with the same reference is not sent twice.
+- Error codes ERR034, ERR035, ERR036, ERR037 (HTTPS required).
+
+### Changed
+- Credit values use the exact decimal values when the API sends them.
+- KWTSMS_TEST_MODE accepts 1, true, yes or on, in any case, like the other kwtSMS libraries.
+
+### Fixed
+- Bug fixes.
+
 ---
 
 ## [1.8.1] 2026-11-06
