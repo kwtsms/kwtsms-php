@@ -30,7 +30,7 @@ function kwtsms_get_client(): ?KwtSMS
     $password  = get_option('kwtsms_password', '');
     $sender_id = get_option('kwtsms_sender_id', 'KWT-SMS');
     $test_mode = (bool) get_option('kwtsms_test_mode', true);
-    $log_file  = WP_CONTENT_DIR . '/uploads/kwtsms.log';
+    $log_file  = ''; // no log file: wp-content/uploads can be opened from the web
 
     if (empty($username) || empty($password)) {
         return null;

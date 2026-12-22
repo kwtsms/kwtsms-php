@@ -9,6 +9,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.9.1] 2026-12-23
+
+### Changed
+- The client writes a log file only when you give it a path. If you want a log, use a full path outside the web root. Delete any `kwtsms.log` that an older version left in your site folders.
+
 ## [1.9.0] 2026-12-20
 
 ### Added
