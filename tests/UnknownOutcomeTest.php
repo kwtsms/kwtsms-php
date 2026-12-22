@@ -260,4 +260,42 @@ class UnknownOutcomeTest extends TestCase
         $c->send(self::NUMBER, 'Hi', null, 'r1004'); // still kept
         $this->assertSame(1006, $c->requests);
     }
+
+    /** @return array<int, string> */
+    private function numbers(int $n): array
+    {
+        return array_map(static function (int $i): string {
+            return '9659' . str_pad((string) $i, 7, '0', STR_PAD_LEFT);
+        }, range(0, $n - 1));
+    }
+
+    /** @return array<string, mixed> */
+    private function refused(): array
+    {
+        return ['body' => '{"result":"ERROR","code":"ERR010","description":"x"}'] + TransportStubKwtSMS::ok();
+    }
+
+    public function testRefOver200NumbersRejectedNothingSent(): void
+    {
+        $c = $this->client();
+        $r = $c->send($this->numbers(201), 'Hi', null, 'r1');
+        $this->assertSame('ERR_INVALID_INPUT', $r['code']);
+        $this->assertSame(0, $c->requests);
+    }
+
+    public function testBulkNothingAcceptedAndOneLostIsUnknown(): void
+    {
+        $c = $this->client();
+        $c->queue = [$this->refused(), TransportStubKwtSMS::failure(28, 'Operation timed out', true)];
+        $r = $c->send($this->numbers(201), 'Hi');
+        $this->assertUnknown($r);
+        $this->assertSame(['ERR010', 'UNKNOWN_OUTCOME'], array_column($r['errors'], 'code'));
+    }
+
+    public function testBulkAllRefusedKeepsTheApiCode(): void
+    {
+        $c = $this->client();
+        $c->queue = [$this->refused(), $this->refused()];
+        $this->assertSame('ERR010', $c->send($this->numbers(201), 'Hi')['code']);
+    }
 }

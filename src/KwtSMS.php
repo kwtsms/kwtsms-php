@@ -566,8 +566,16 @@ class KwtSMS
 
             // If we have errors, grab the first one to bubble up
             if (count($aggregated['errors']) > 0) {
-                $aggregated['code'] = $aggregated['errors'][0]['code'];
-                $aggregated['description'] = $aggregated['errors'][0]['description'];
+                $top = $aggregated['errors'][0];
+                foreach ($aggregated['errors'] as $entry) {
+                    // Nothing confirmed, but a lost batch may have been accepted: not a plain failure.
+                    if ($entry['code'] === 'UNKNOWN_OUTCOME') {
+                        $top = $entry;
+                        break;
+                    }
+                }
+                $aggregated['code'] = $top['code'];
+                $aggregated['description'] = $top['description'];
 
                 // Bubbling action from api limits
                 if (isset(ApiErrors::ERRORS[$aggregated['code']])) {
@@ -735,6 +743,14 @@ class KwtSMS
             }
 
             return $response;
+        }
+
+        if ($clientRef !== null) {
+            return ApiErrors::enrichError([
+                'result' => 'ERROR',
+                'code' => 'ERR_INVALID_INPUT',
+                'description' => 'clientRef works for at most 200 numbers per call. Nothing was sent.',
+            ]);
         }
 
         // Bulk flow (> 200 items)
