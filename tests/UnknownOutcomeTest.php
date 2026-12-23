@@ -387,6 +387,20 @@ class UnknownOutcomeTest extends TestCase
         }
     }
 
+    public function testErrorCodeWith5xxStaysAndTheRefCanRetry(): void
+    {
+        foreach ([500, 502, 504] as $http) {
+            $c = $this->client();
+            $c->queue = [
+                TransportStubKwtSMS::reply($http, '{"result":"ERROR","code":"ERR003","description":"x"}'),
+                TransportStubKwtSMS::ok(),
+            ];
+            $this->assertSame('ERR003', $c->send(self::NUMBER, 'Hi', null, 'r1')['code']);
+            $this->assertSame('OK', $c->send(self::NUMBER, 'Hi corrected', null, 'r1')['result']);
+            $this->assertSame(2, $c->requests);
+        }
+    }
+
     public function testBulkAllRefusedKeepsTheApiCode(): void
     {
         $c = $this->client();

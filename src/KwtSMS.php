@@ -245,8 +245,15 @@ class KwtSMS
             return true; // 5xx page or any non-JSON body
         }
 
-        // A gateway or proxy answer (5xx, or JSON without a "result" key) is not a verdict from kwtSMS.
-        return $t['http'] >= 500 || !array_key_exists('result', $decoded);
+        // A gateway or proxy answer (JSON without a "result" key, or a 5xx without a kwtSMS error code)
+        // is not a verdict from kwtSMS.
+        if (!array_key_exists('result', $decoded)) {
+            return true;
+        }
+        $code = $decoded['code'] ?? null;
+        $apiError = $decoded['result'] === 'ERROR' && is_string($code) && strpos($code, 'ERR') === 0;
+
+        return $t['http'] >= 500 && !$apiError;
     }
 
     /**
