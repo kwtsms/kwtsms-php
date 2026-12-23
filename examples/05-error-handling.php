@@ -96,7 +96,7 @@ function send_safe(KwtSMS $sms, string $phone, string $message): void
             break;
 
         default:
-            echo "   ℹ️  Unexpected error. Check kwtsms.log for details.\n";
+            echo "   ℹ️  Unexpected error. Check your log for details.\n";
     }
 }
 

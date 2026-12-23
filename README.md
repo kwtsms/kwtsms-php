@@ -75,7 +75,7 @@ KWTSMS_USERNAME=php_username        # API user, NOT your phone number or website
 KWTSMS_PASSWORD=php_password
 KWTSMS_SENDER_ID=KWT-SMS            # Replace with a private Sender ID before going live
 KWTSMS_TEST_MODE=1                  # 1, true, yes or on (any case, spaces ignored) = test mode; any other value or unset = live
-KWTSMS_LOG_FILE=kwtsms.log          # Path for NDJSON request log. Leave empty to disable.
+KWTSMS_LOG_FILE=                    # Optional request log (phone numbers, texts): full path OUTSIDE the web root. Empty = off.
 ```
 
 Credentials are at: kwtsms.com → Account → API.
@@ -104,7 +104,7 @@ $sms = new KwtSMS(
     'php_password',
     'MY-BRAND',           // sender ID
     false,                // test mode
-    'storage/kwtsms.log'  // log file; empty string disables logging
+    '/var/log/myapp/kwtsms.log'  // optional log file, outside the web root; default: no file
 );
 ```
 
@@ -469,7 +469,7 @@ Every API request carries the User-Agent `kwtsms-php/<version>`: the library nam
 personal or customer data. Pass your own product token as the sixth constructor argument to put it in front:
 
 ```php
-$sms = new KwtSMS($user, $pass, 'MY-SENDER', false, 'kwtsms.log', 'my-shop/2.1.0');
+$sms = new KwtSMS($user, $pass, 'MY-SENDER', false, '', 'my-shop/2.1.0');
 // User-Agent: my-shop/2.1.0 kwtsms-php/1.8.0
 ```
 

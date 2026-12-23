@@ -39,7 +39,7 @@ class KwtSMS
      * added so kwtSMS can count accounts per integration.
      * @var string
      */
-    public const VERSION = '1.9.0';
+    public const VERSION = '1.9.1';
 
     /** @var string User-Agent sent on every API call */
     private $user_agent;
@@ -49,7 +49,7 @@ class KwtSMS
      * @param string $password
      * @param string $sender_id
      * @param bool $test_mode
-     * @param string $log_file  Path for NDJSON log. Empty string disables logging.
+     * @param string $log_file  Path for NDJSON log, outside the web root. Empty (default) = no log file.
      *                          Must not contain '..' (path traversal guard).
      * @param string $app_name  Optional product token of the calling app or plugin, e.g. 'kwtsms-wordpress/3.5.2',
      *                          sent before the library token in the User-Agent.
@@ -59,7 +59,7 @@ class KwtSMS
         string $password,
         string $sender_id = 'KWT-SMS',
         bool $test_mode = false,
-        string $log_file = 'kwtsms.log',
+        string $log_file = '',
         string $app_name = ''
     ) {
         // identify the caller to the API (name and version only, no personal data).
@@ -150,7 +150,7 @@ class KwtSMS
 
         $raw_log = getenv('KWTSMS_LOG_FILE');
         if ($raw_log === false) {
-            $raw_log = $_ENV['KWTSMS_LOG_FILE'] ?? 'kwtsms.log';
+            $raw_log = $_ENV['KWTSMS_LOG_FILE'] ?? '';
         }
         $log_file = ($raw_log === '') ? '' : (string) $raw_log;
 
