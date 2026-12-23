@@ -245,9 +245,8 @@ class KwtSMS
             return true; // 5xx page or any non-JSON body
         }
 
-        // A gateway or proxy answer (JSON without a "result" key, or a 5xx without a kwtSMS error code)
-        // is not a verdict from kwtSMS.
-        if (!array_key_exists('result', $decoded)) {
+        // A redirect, a missing or null "result", or a 5xx without a kwtSMS error code is not a verdict from kwtSMS.
+        if (!isset($decoded['result']) || ($t['http'] >= 300 && $t['http'] < 400)) {
             return true;
         }
         $code = $decoded['code'] ?? null;

@@ -407,4 +407,23 @@ class UnknownOutcomeTest extends TestCase
         $c->queue = [$this->refused(), $this->refused()];
         $this->assertSame('ERR010', $c->send($this->numbers(201), 'Hi')['code']);
     }
+
+    public function testRepliesThatAreNoVerdict(): void
+    {
+        $cases = [
+            [300, '{"result":"ERROR","code":"ERR010","description":"x"}'],
+            [307, '{"result":"ERROR","code":"ERR010","description":"x"}'],
+            [307, '{"result":"OK","msg-id":"m1","numbers":1,"points-charged":1,"balance-after":9}'],
+            [200, '{"result":null,"code":"ERR010"}'],
+            [500, '{"result":null,"code":"ERR010"}'],
+            [200, '{"result":null}'],
+            [500, '{"result":"OK","msg-id":"m1","numbers":1,"points-charged":1,"balance-after":9}'],
+            [503, '{"result":"ERROR","code":"X1"}'],
+        ];
+        foreach ($cases as [$http, $body]) {
+            $c = $this->client();
+            $c->queue = [TransportStubKwtSMS::reply($http, $body)];
+            $this->assertUnknown($c->send(self::NUMBER, 'Hi'));
+        }
+    }
 }
