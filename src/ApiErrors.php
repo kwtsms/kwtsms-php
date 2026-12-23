@@ -41,8 +41,8 @@ class ApiErrors
             'action' => 'Split into smaller batches.',
         ],
         'ERR008' => [
-            'description' => 'This sender ID is banned.',
-            'action' => 'Use a different sender ID registered on your kwtSMS account.',
+            'description' => 'This sender ID is banned or not found.',
+            'action' => 'Sender IDs are case sensitive ("Kuwait" is not the same as "KUWAIT"). Check your registered sender IDs at kwtsms.com.',
         ],
         'ERR009' => [
             'description' => 'Message is empty.',

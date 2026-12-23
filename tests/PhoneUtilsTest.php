@@ -249,4 +249,16 @@ class PhoneUtilsTest extends TestCase
         $this->assertSame('966551234567', $norm);
         // Kuwait with trunk 0: testValidatePhoneInputKuwaitVariants ('trunk0')
     }
+
+    public function testNormalizeStripsTrunkZeroAndRefusesOtherDigitScripts(): void
+    {
+        $this->assertSame('966550000000', PhoneUtils::normalize_phone('9660550000000'));
+        $this->assertSame('96550000000', PhoneUtils::normalize_phone('965050000000'));
+        $this->assertSame('9655000000', PhoneUtils::normalize_phone("9655000\u{096B}000"));
+        foreach ([str_repeat("\u{096F}", 8), "9655000000\u{0966}", "\u{FF19}\u{FF16}\u{FF15}50000000"] as $raw) {
+            [$valid, $error] = PhoneUtils::validate_phone_input($raw);
+            $this->assertFalse($valid);
+            $this->assertStringContainsString('not supported', (string) $error);
+        }
+    }
 }

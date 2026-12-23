@@ -241,11 +241,22 @@ class PhoneUtils
         // Convert extended/arabic digits to latin
         $phone = strtr($phone, self::DIGITS_MAP);
 
-        // Strip everything that isn't a digit
-        $phone = preg_replace('/[^\d]/', '', $phone) ?? '';
+        // Strip everything that isn't an ASCII digit
+        $phone = preg_replace('/[^0-9]/', '', $phone) ?? '';
 
         // Strip leading zeros
-        return ltrim($phone, '0');
+        $phone = ltrim($phone, '0');
+
+        // Strip the domestic trunk zero after the country code (9660559... becomes 966559...)
+        $cc = self::find_country_code($phone);
+        if ($cc !== null) {
+            $local = substr($phone, strlen($cc));
+            if (isset($local[0]) && $local[0] === '0') {
+                $phone = $cc . ltrim($local, '0');
+            }
+        }
+
+        return $phone;
     }
 
     /**
@@ -338,6 +349,11 @@ class PhoneUtils
 
         if (strpos($phone, '@') !== false) {
             return [false, "'{$phone}' is an email address, not a phone number", null];
+        }
+
+        // Dropping a digit of another script would change the number, so refuse it
+        if (preg_match('/(?![0-9])\p{Nd}/u', strtr($phone, self::DIGITS_MAP)) === 1) {
+            return [false, "'{$phone}' contains digits that are not supported. Use 0-9 or Arabic digits", null];
         }
 
         $normalized = self::normalize_phone($phone);
