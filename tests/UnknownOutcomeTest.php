@@ -292,6 +292,101 @@ class UnknownOutcomeTest extends TestCase
         $this->assertSame(['ERR010', 'UNKNOWN_OUTCOME'], array_column($r['errors'], 'code'));
     }
 
+    /** @param array<string, mixed> $r */
+    private function assertReused(array $r): void
+    {
+        $this->assertSame([
+            'result' => 'ERROR',
+            'code' => 'REFERENCE_REUSED',
+            'description' => 'This client reference was already used for a different message.',
+            'action' => 'Use a new reference for each new message.',
+        ], $r);
+    }
+
+    public function testFinishedRefWithOtherContentIsRefused(): void
+    {
+        $c = $this->client();
+        $c->queue = [TransportStubKwtSMS::ok()];
+        $c->send(self::NUMBER, 'Hi', null, 'r1');
+        $this->assertReused($c->send(self::NUMBER, 'Other code', null, 'r1'));
+        $this->assertReused($c->send('96550000002', 'Hi', null, 'r1'));
+        $this->assertReused($c->send(self::NUMBER, 'Hi', 'OTHER', 'r1'));
+        $this->assertSame(1, $c->requests);
+    }
+
+    public function testRunningRefWithOtherContentIsRefused(): void
+    {
+        $c = $this->client();
+        $inner = null;
+        $c->queue = [function (TransportStubKwtSMS $self) use (&$inner) {
+            $inner = $self->send(self::NUMBER, 'Other', null, 'r1');
+            return TransportStubKwtSMS::ok();
+        }];
+        $this->assertSame('OK', $c->send(self::NUMBER, 'Hi', null, 'r1')['result']);
+        $this->assertReused($inner);
+        $this->assertSame(1, $c->requests);
+    }
+
+    public function testNumberOrderAndDuplicatesDoNotMatter(): void
+    {
+        $c = $this->client();
+        $c->queue = [TransportStubKwtSMS::ok()];
+        $c->send([self::NUMBER, '96550000002'], 'Hi', null, 'r1');
+        $again = $c->send(['96550000002', self::NUMBER, '+' . self::NUMBER], 'Hi', null, 'r1');
+        $this->assertTrue($again['already_sent']);
+        $this->assertSame(1, $c->requests);
+    }
+
+    public function testLimitNeverDropsARunningRef(): void
+    {
+        $c = $this->client();
+        $inner = null;
+        $c->queue = [function (TransportStubKwtSMS $self) use (&$inner) {
+            for ($i = 0; $i < 1005; $i++) {
+                array_unshift($self->queue, TransportStubKwtSMS::ok());
+                $self->send(self::NUMBER, 'Hi', null, 'n' . $i);
+            }
+            $inner = $self->send(self::NUMBER, 'Hi', null, 'slow');
+            return TransportStubKwtSMS::ok();
+        }];
+        $c->send(self::NUMBER, 'Hi', null, 'slow');
+        $this->assertSame('SEND_IN_PROGRESS', $inner['code']);
+        $this->assertSame(1006, $c->requests);
+    }
+
+    public function testStoreGrowsWhenNothingIsFinished(): void
+    {
+        $c = $this->client();
+        $depth = 0;
+        $first = null;
+        // 1002 sends, each started while the ones before it are still running.
+        $nest = function (TransportStubKwtSMS $self) use (&$nest, &$depth, &$first) {
+            if (++$depth < 1002) {
+                $self->queue[] = $nest;
+                $self->send(self::NUMBER, 'Hi', null, 'p' . $depth);
+            } else {
+                $first = $self->send(self::NUMBER, 'Hi', null, 'p0');
+            }
+            return TransportStubKwtSMS::ok();
+        };
+        $c->queue = [$nest];
+        $c->send(self::NUMBER, 'Hi', null, 'p0');
+        $this->assertSame('SEND_IN_PROGRESS', $first['code']);
+        $this->assertSame(1002, $c->requests);
+    }
+
+    public function testUnusableRepliesAreUnknown(): void
+    {
+        $cases = [[200, '[]'], [200, 'null'], [200, '"ok"'], [502, '{"message":"x"}'], [504, '{"message":"x"}'],
+            [200, "\xff\xfe{"], [307, ''], [308, '']];
+        foreach ($cases as [$http, $body]) {
+            $c = $this->client();
+            $c->queue = [TransportStubKwtSMS::reply($http, $body), TransportStubKwtSMS::ok()];
+            $this->assertUnknown($c->send(self::NUMBER, 'Hi'));
+            $this->assertSame(1, $c->requests);
+        }
+    }
+
     public function testBulkAllRefusedKeepsTheApiCode(): void
     {
         $c = $this->client();

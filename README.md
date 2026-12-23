@@ -225,7 +225,7 @@ $result = $sms->send('965XXXXXXXX,96512345678', 'Bulk announcement');
 **Unknown outcome and `clientRef`:**
 
 - If a send may have reached kwtSMS but the answer was lost (timeout after connecting, connection reset, empty reply, 5xx or non-JSON body), the result is `code` `UNKNOWN_OUTCOME`. Check the Sending Queue or message reports in your account before you send again. It is never retried automatically. `ERR999` means the request never reached kwtSMS (DNS, connect or TLS failure).
-- Optional fourth argument `$clientRef` (max 128 characters, up to 200 numbers per call, kept in this object only, never sent to the API): the same reference after an OK or unknown result returns that result and sends nothing. An API error does not keep the reference. Only the last 1000 references are remembered; older ones are dropped.
+- Optional fourth argument `$clientRef` (max 128 characters, up to 200 numbers per call, kept in this object only, never sent to the API): the same reference with the same numbers, message, sender ID and test flag after an OK or unknown result returns that result and sends nothing; while the first send is running it returns `SEND_IN_PROGRESS`. The same reference with other content returns `REFERENCE_REUSED` and sends nothing: use a new reference for each new message. A call with a reference and more than 200 numbers is refused and nothing is sent. An API error does not keep the reference. The last 1000 references are remembered; the oldest finished ones are dropped, never one whose send is still running.
 
 ```php
 $result = $sms->send('965XXXXXXXX', 'Your code is 123456', null, 'order-1042-otp');

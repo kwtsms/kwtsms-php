@@ -12,6 +12,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Fixed
 - A send to more than 200 numbers with a `$clientRef` returns an error and sends nothing. Before, the reference was ignored.
 - A send to more than 200 numbers where no batch was accepted and at least one has no answer now returns `UNKNOWN_OUTCOME` as its code.
+- The same `$clientRef` with other numbers, message, sender ID or test flag now returns `REFERENCE_REUSED` and sends nothing. Before, it returned the first result and the new message was silently not sent.
+- A `$clientRef` whose send is still running is no longer dropped by the 1000-reference limit.
 
 ## [1.9.1] 2026-12-23
 

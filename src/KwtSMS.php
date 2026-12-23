@@ -25,10 +25,10 @@ class KwtSMS
     /** Longest client_ref accepted. */
     public const CLIENT_REF_MAX_LENGTH = 128;
 
-    /** Most client_ref entries kept in memory; the oldest is dropped first. */
+    /** Most client_ref entries kept in memory; the oldest finished one is dropped first. */
     public const CLIENT_REF_MAX_ENTRIES = 1000;
 
-    /** @var array<string, array{state: string, result: array<string, mixed>|null}> In-process only, never sent to the API. */
+    /** @var array<string, array{state: string, result: array<string, mixed>|null, content: string}> In-process only, never sent to the API. */
     private $refs = [];
 
     /** @var string */
@@ -718,7 +718,7 @@ class KwtSMS
             ];
 
             if ($clientRef !== null) {
-                $early = $this->refBegin($clientRef);
+                $early = $this->refBegin($clientRef, self::contentHash($valid_list, $payload));
                 if ($early !== null) {
                     return $early;
                 }
@@ -758,22 +758,53 @@ class KwtSMS
     }
 
     /**
+     * Fingerprint of what a send would deliver; number order and duplicates do not matter.
+     *
+     * @param array<int, string> $numbers
+     * @param array<string, mixed> $payload
+     */
+    private static function contentHash(array $numbers, array $payload): string
+    {
+        $numbers = array_values(array_unique($numbers));
+        sort($numbers, SORT_STRING);
+
+        // serialize, not json_encode: it cannot fail on any byte string
+        return hash('sha256', serialize([$numbers, $payload['message'], $payload['sender'], $payload['test']]));
+    }
+
+    /**
      * Claim a client_ref. Returns a result to hand back (nothing is sent), or null to go ahead.
      *
      * @return array<string, mixed>|null
      */
-    private function refBegin(string $ref): ?array
+    private function refBegin(string $ref, string $content): ?array
     {
         $key = 'r:' . $ref;
         if (!isset($this->refs[$key])) {
-            $this->refs[$key] = ['state' => 'pending', 'result' => null];
-            while (count($this->refs) > self::CLIENT_REF_MAX_ENTRIES) {
-                unset($this->refs[(string) array_key_first($this->refs)]);
+            $this->refs[$key] = ['state' => 'pending', 'result' => null, 'content' => $content];
+            // Drop the oldest finished ones only: a running send must keep its reference.
+            if (count($this->refs) > self::CLIENT_REF_MAX_ENTRIES) {
+                foreach ($this->refs as $old => $kept) {
+                    if ($kept['state'] === 'done') {
+                        unset($this->refs[$old]);
+                        if (count($this->refs) <= self::CLIENT_REF_MAX_ENTRIES) {
+                            break;
+                        }
+                    }
+                }
             }
 
             return null;
         }
         $entry = $this->refs[$key];
+        if ($entry['content'] !== $content) {
+            return [
+                'result' => 'ERROR',
+                'code' => 'REFERENCE_REUSED',
+                'description' => 'This client reference was already used for a different message.',
+                'action' => 'Use a new reference for each new message.',
+            ];
+        }
         if ($entry['state'] === 'pending' || $entry['result'] === null) {
             return [
                 'result' => 'ERROR',
@@ -801,7 +832,7 @@ class KwtSMS
         $key = 'r:' . $ref;
         if ($result !== null && (($result['result'] ?? '') === 'OK' || ($result['code'] ?? '') === 'UNKNOWN_OUTCOME')) {
             if (isset($this->refs[$key])) {
-                $this->refs[$key] = ['state' => 'done', 'result' => $result];
+                $this->refs[$key] = ['state' => 'done', 'result' => $result, 'content' => $this->refs[$key]['content']];
             }
 
             return;
