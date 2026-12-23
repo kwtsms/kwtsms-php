@@ -49,22 +49,13 @@ class MessageUtils
 
         $text = str_replace(["\r\n", "\r"], "\n", $text);
 
-        // 1. Strip HTML tags: "<" followed by a letter, "/" + letter, "!" or "?", so "1 < 2" is kept
-        //    (strip_tags() cuts the rest of such a message). Only up to the last ">" is searched.
-        $end = strrpos($text, '>');
-        if ($end !== false) {
-            $head = substr($text, 0, $end + 1);
-            $head = preg_replace('/<(?=[A-Za-z!?]|\/[A-Za-z])[^>]*>/', '', $head) ?? $head;
-            $text = $head . substr($text, $end + 1);
-        }
-
-        // 2. Convert Arabic/Hindi numerals to Latin digits (shared map from PhoneUtils)
+        // 1. Convert Arabic/Hindi numerals to Latin digits (shared map from PhoneUtils)
         $text = strtr($text, PhoneUtils::DIGITS_MAP);
 
-        // 3. Strip problematic hidden control characters exactly matching the PRD
+        // 2. Strip problematic hidden control characters exactly matching the PRD
         $text = strtr($text, self::HIDDEN_CHARS);
 
-        // 4. Remove emojis and pictographic symbols across all emoji Unicode blocks.
+        // 3. Remove emojis and pictographic symbols across all emoji Unicode blocks.
         // PHP pattern modifiers:
         // /u = utf-8 execution
         //
@@ -85,7 +76,7 @@ class MessageUtils
             $text
         ) ?? $text;
 
-        // 5. Remove remaining control characters EXCEPT \n and \t: C0, DEL, C1, and the
+        // 4. Remove remaining control characters EXCEPT \n and \t: C0, DEL, C1, and the
         //    invisible direction and format marks.
         $text = preg_replace(
             '/[\x{00}-\x{08}\x{0B}-\x{1F}\x{7F}-\x{9F}\x{061C}\x{180E}\x{200E}\x{200F}\x{202A}-\x{202E}\x{2066}-\x{2069}]/u',
@@ -93,6 +84,44 @@ class MessageUtils
             $text
         ) ?? $text;
 
-        return $text;
+        // 5. Strip HTML tags last: a removed character can sit inside a tag
+        return self::strip_html_tags($text);
+    }
+
+    /**
+     * Removes HTML tags in one pass (strip_tags() cuts the rest of a message such as "1 < 2").
+     * "<" opens a tag before a letter, "/" + letter, "!" or "?", so "1 < 2" is kept.
+     * Checked at every ">" on the text kept so far, so removing one tag cannot leave another.
+     */
+    private static function strip_html_tags(string $text): string
+    {
+        $out = ['']; // every item after the first begins with "<"
+        $start = -1; // item in $out that holds the first open tag
+        $parts = preg_split('/(?=<)|(?<=>)/', $text); // before every "<" and after every ">"
+        foreach ($parts === false ? [$text] : $parts as $part) {
+            $closes = substr($part, -1) === '>';
+            if ($closes) {
+                $part = substr($part, 0, -1);
+            }
+            if ($part !== '' && $part[0] === '<') {
+                $out[] = $part;
+            } else {
+                $out[count($out) - 1] .= $part;
+            }
+            $last = count($out) - 1;
+            if ($start < 0 && preg_match('/^<(?:\/?[A-Za-z]|[!?])/', $out[$last])) {
+                $start = $last;
+            }
+            if ($closes && $start >= 0) {
+                while (count($out) > $start) {
+                    array_pop($out);
+                }
+                $start = -1;
+            } elseif ($closes) {
+                $out[$last] .= '>';
+            }
+        }
+
+        return implode('', $out);
     }
 }

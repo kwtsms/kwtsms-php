@@ -260,5 +260,6 @@ class PhoneUtilsTest extends TestCase
             $this->assertFalse($valid);
             $this->assertStringContainsString('not supported', (string) $error);
         }
+        $this->assertFalse(PhoneUtils::validate_phone_input("9655000\xFF0000")[0]);
     }
 }

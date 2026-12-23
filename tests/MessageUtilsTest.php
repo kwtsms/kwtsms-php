@@ -75,6 +75,9 @@ class MessageUtilsTest extends TestCase
         }
         $this->assertSame('x', MessageUtils::clean_message('<b>x</b>'));
         $this->assertSame('ab', MessageUtils::clean_message('a<br/>b<!-- c -->'));
+        $this->assertSame("", MessageUtils::clean_message("<<x>a href=http://e.example>"));
+        $this->assertSame("hi", MessageUtils::clean_message("<\u{200B}b>hi"));
+        $this->assertSame("q", MessageUtils::clean_message("</<b>b>q"));
     }
 
     public function testEmojiLineEndingsAndHiddenMarks(): void

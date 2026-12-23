@@ -351,8 +351,8 @@ class PhoneUtils
             return [false, "'{$phone}' is an email address, not a phone number", null];
         }
 
-        // Dropping a digit of another script would change the number, so refuse it
-        if (preg_match('/(?![0-9])\p{Nd}/u', strtr($phone, self::DIGITS_MAP)) === 1) {
+        // Dropping a digit of another script would change the number, so refuse it (and invalid UTF-8)
+        if (preg_match('/(?![0-9])\p{Nd}/u', strtr($phone, self::DIGITS_MAP)) !== 0) {
             return [false, "'{$phone}' contains digits that are not supported. Use 0-9 or Arabic digits", null];
         }
 
