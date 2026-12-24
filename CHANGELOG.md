@@ -9,6 +9,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.10.0] 2026-12-28
+
 ### Added
 - `setTimeout()` sets the longest time for one API call. The default stays 15 seconds.
 
