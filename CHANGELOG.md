@@ -15,7 +15,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - `setTimeout()` sets the longest time for one API call. The default stays 15 seconds.
 
 ### Fixed
-- No deprecation notice on PHP 8.5 and later.
+- Bug fixes.
 
 ## [1.9.1] 2026-12-23
 
