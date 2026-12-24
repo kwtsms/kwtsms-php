@@ -452,7 +452,7 @@ class KwtSMSClientTest extends TestCase
             $ref = new \ReflectionClass($client);
             $get = function (string $name) use ($ref, $client) {
                 $prop = $ref->getProperty($name);
-                $prop->setAccessible(true);
+                if (PHP_VERSION_ID < 80100) { $prop->setAccessible(true); }
                 return $prop->getValue($client);
             };
 
@@ -492,7 +492,7 @@ class KwtSMSClientTest extends TestCase
             $ref = new \ReflectionClass($client);
             $get = function (string $name) use ($ref, $client) {
                 $prop = $ref->getProperty($name);
-                $prop->setAccessible(true);
+                if (PHP_VERSION_ID < 80100) { $prop->setAccessible(true); }
                 return $prop->getValue($client);
             };
 
@@ -528,7 +528,7 @@ class KwtSMSClientTest extends TestCase
 
             $ref = new \ReflectionClass($client);
             $prop = $ref->getProperty('username');
-            $prop->setAccessible(true);
+            if (PHP_VERSION_ID < 80100) { $prop->setAccessible(true); }
 
             $this->assertSame('commentuser', $prop->getValue($client));
         } finally {
@@ -548,7 +548,7 @@ class KwtSMSClientTest extends TestCase
     {
         // $log_file is private on KwtSMS; reflect on the declaring class, not the subclass
         $prop = (new \ReflectionClass(KwtSMS::class))->getProperty('log_file');
-        $prop->setAccessible(true);
+        if (PHP_VERSION_ID < 80100) { $prop->setAccessible(true); }
         return (string) $prop->getValue($client);
     }
 
@@ -579,11 +579,11 @@ class KwtSMSClientTest extends TestCase
         $ref = new \ReflectionClass(KwtSMS::class);
 
         $userProp = $ref->getProperty('username');
-        $userProp->setAccessible(true);
+        if (PHP_VERSION_ID < 80100) { $userProp->setAccessible(true); }
         $this->assertSame('php_username', $userProp->getValue($client));
 
         $passProp = $ref->getProperty('password');
-        $passProp->setAccessible(true);
+        if (PHP_VERSION_ID < 80100) { $passProp->setAccessible(true); }
         $this->assertSame('php_password', $passProp->getValue($client));
     }
 
@@ -838,7 +838,7 @@ class KwtSMSClientTest extends TestCase
             $client = KwtSMS::from_env($envFile);
 
             $prop = (new \ReflectionClass(KwtSMS::class))->getProperty('username');
-            $prop->setAccessible(true);
+            if (PHP_VERSION_ID < 80100) { $prop->setAccessible(true); }
 
             $this->assertSame('tabuser', $prop->getValue($client));
         } finally {
@@ -867,7 +867,7 @@ class KwtSMSClientTest extends TestCase
             $client = KwtSMS::from_env($envFile);
 
             $prop = (new \ReflectionClass(KwtSMS::class))->getProperty('username');
-            $prop->setAccessible(true);
+            if (PHP_VERSION_ID < 80100) { $prop->setAccessible(true); }
 
             $this->assertSame('mismatch_user', $prop->getValue($client));
         } finally {
@@ -921,7 +921,7 @@ class KwtSMSClientTest extends TestCase
             $client = KwtSMS::from_env($envFile);
 
             $prop = (new \ReflectionClass(KwtSMS::class))->getProperty('password');
-            $prop->setAccessible(true);
+            if (PHP_VERSION_ID < 80100) { $prop->setAccessible(true); }
 
             $this->assertSame('p@ss#word', $prop->getValue($client));
         } finally {
@@ -952,7 +952,7 @@ class KwtSMSClientTest extends TestCase
         try {
             $client = KwtSMS::from_env($envFile);
             $prop = (new \ReflectionClass(KwtSMS::class))->getProperty('test_mode');
-            $prop->setAccessible(true);
+            if (PHP_VERSION_ID < 80100) { $prop->setAccessible(true); }
             $this->assertSame($expected, $prop->getValue($client), "KWTSMS_TEST_MODE={$envValue}");
         } finally {
             unlink($envFile);
