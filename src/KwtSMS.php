@@ -218,7 +218,9 @@ class KwtSMS
         $error = curl_error($ch);
         // PRETRANSFER_TIME is 0 until connect and TLS are done and the request is ready to go out.
         $connected = (float) curl_getinfo($ch, CURLINFO_PRETRANSFER_TIME) > 0;
-        curl_close($ch);
+        if (PHP_VERSION_ID < 80000) {
+            curl_close($ch); // no effect since PHP 8.0, deprecated since 8.5
+        }
 
         return [
             'body' => is_string($responseBody) ? $responseBody : false,

@@ -580,7 +580,9 @@ class TurnstileVerifier implements CaptchaVerifier
             CURLOPT_CONNECTTIMEOUT => 3,
         ]);
         $response = curl_exec($ch);
-        curl_close($ch);
+        if (PHP_VERSION_ID < 80000) {
+            curl_close($ch); // no effect since PHP 8.0, deprecated since 8.5
+        }
 
         if (!is_string($response)) {
             return false;
@@ -632,7 +634,9 @@ class HCaptchaVerifier implements CaptchaVerifier
             CURLOPT_CONNECTTIMEOUT => 3,
         ]);
         $response = curl_exec($ch);
-        curl_close($ch);
+        if (PHP_VERSION_ID < 80000) {
+            curl_close($ch); // no effect since PHP 8.0, deprecated since 8.5
+        }
 
         if (!is_string($response)) {
             return false;
