@@ -509,6 +509,7 @@ class KwtSMS
 
         $hasError = false;
         $hasSuccess = false;
+        $blocked = [];
 
         foreach ($batches as $index => $batch) {
             if ($index > 0) {
@@ -554,6 +555,11 @@ class KwtSMS
                 if (isset($response['balance-after'])) {
                     $aggregated['balance-after'] = (float) $response['balance-after'];
                 }
+                $list = $response['blocked-numbers'] ?? null;
+                // A JSON list only: a string, number or object is ignored.
+                if (is_array($list) && array_values($list) === $list) {
+                    $blocked = array_merge($blocked, $list);
+                }
             } else {
                 $hasError = true;
                 $errEntry = [
@@ -589,6 +595,10 @@ class KwtSMS
                     $aggregated['action'] = ApiErrors::ERRORS[$aggregated['code']]['action'];
                 }
             }
+        }
+
+        if ($blocked !== []) {
+            $aggregated['blocked-numbers'] = $blocked;
         }
 
         // Return empty invalid array if none, ensuring predictable shape

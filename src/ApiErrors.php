@@ -143,6 +143,10 @@ class ApiErrors
             'description' => 'HTTPS required: plain http is no longer accepted.',
             'action' => 'Use https://www.kwtsms.com/API/ (HTTPS). Plain http is refused from 2027-01-01.',
         ],
+        'ERR038' => [
+            'description' => 'The number does not accept SMS from kwtSMS.',
+            'action' => 'The number does not accept SMS from kwtSMS. Nothing was charged. Do not send to this number again.',
+        ],
         'UNKNOWN_OUTCOME' => [
             'description' => 'The send may have reached kwtSMS but the answer was lost.',
             'action' => 'The message may have been accepted. Check the Sending Queue or message reports in your kwtSMS account before you send it again.',
