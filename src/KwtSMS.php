@@ -44,6 +44,9 @@ class KwtSMS
     /** @var string User-Agent sent on every API call */
     private $user_agent;
 
+    /** @var int Longest time in seconds for one API call. */
+    private $timeout = 15;
+
     /**
      * @param string $username
      * @param string $password
@@ -184,6 +187,16 @@ class KwtSMS
     }
 
     /**
+     * Sets the longest time for one API call. Use a short time when a visitor waits for the page.
+     *
+     * @param int $seconds Whole seconds, 1 or more. The default is 15.
+     */
+    public function setTimeout(int $seconds): void
+    {
+        $this->timeout = max(1, $seconds);
+    }
+
+    /**
      * One HTTPS POST. Kept separate so the outcome rules can be tested without a network.
      *
      * @return array{body: string|false, http: int, errno: int, error: string, connected: bool}
@@ -198,8 +211,8 @@ class KwtSMS
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_POST, true);
         curl_setopt($ch, CURLOPT_POSTFIELDS, $json);
-        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 5);
-        curl_setopt($ch, CURLOPT_TIMEOUT, 15);
+        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, min(5, $this->timeout));
+        curl_setopt($ch, CURLOPT_TIMEOUT, $this->timeout);
         curl_setopt($ch, CURLOPT_HTTPHEADER, [
             'Content-Type: application/json',
             'Accept: application/json',
