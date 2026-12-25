@@ -25,10 +25,10 @@ class KwtSMS
     /** Longest client_ref accepted. */
     public const CLIENT_REF_MAX_LENGTH = 128;
 
-    /** Most client_ref entries kept in memory; the oldest is dropped first. */
+    /** Most client_ref entries kept in memory; the oldest finished one is dropped first. */
     public const CLIENT_REF_MAX_ENTRIES = 1000;
 
-    /** @var array<string, array{state: string, result: array<string, mixed>|null}> In-process only, never sent to the API. */
+    /** @var array<string, array{state: string, result: array<string, mixed>|null, content: string}> In-process only, never sent to the API. */
     private $refs = [];
 
     /** @var string */
@@ -39,10 +39,13 @@ class KwtSMS
      * added so kwtSMS can count accounts per integration.
      * @var string
      */
-    public const VERSION = '1.9.1';
+    public const VERSION = '1.11.0';
 
     /** @var string User-Agent sent on every API call */
     private $user_agent;
+
+    /** @var int Longest time in seconds for one API call. */
+    private $timeout = 15;
 
     /**
      * @param string $username
@@ -184,6 +187,16 @@ class KwtSMS
     }
 
     /**
+     * Sets the longest time for one API call. Use a short time when a visitor waits for the page.
+     *
+     * @param int $seconds Whole seconds, 1 or more. The default is 15.
+     */
+    public function setTimeout(int $seconds): void
+    {
+        $this->timeout = max(1, $seconds);
+    }
+
+    /**
      * One HTTPS POST. Kept separate so the outcome rules can be tested without a network.
      *
      * @return array{body: string|false, http: int, errno: int, error: string, connected: bool}
@@ -198,8 +211,8 @@ class KwtSMS
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_POST, true);
         curl_setopt($ch, CURLOPT_POSTFIELDS, $json);
-        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 5);
-        curl_setopt($ch, CURLOPT_TIMEOUT, 15);
+        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, min(5, $this->timeout));
+        curl_setopt($ch, CURLOPT_TIMEOUT, $this->timeout);
         curl_setopt($ch, CURLOPT_HTTPHEADER, [
             'Content-Type: application/json',
             'Accept: application/json',
@@ -218,7 +231,9 @@ class KwtSMS
         $error = curl_error($ch);
         // PRETRANSFER_TIME is 0 until connect and TLS are done and the request is ready to go out.
         $connected = (float) curl_getinfo($ch, CURLINFO_PRETRANSFER_TIME) > 0;
-        curl_close($ch);
+        if (PHP_VERSION_ID < 80000) {
+            curl_close($ch); // no effect since PHP 8.0, deprecated since 8.5
+        }
 
         return [
             'body' => is_string($responseBody) ? $responseBody : false,
@@ -245,8 +260,14 @@ class KwtSMS
             return true; // 5xx page or any non-JSON body
         }
 
-        // A gateway or proxy answer (5xx, or JSON without a "result" key) is not a verdict from kwtSMS.
-        return $t['http'] >= 500 || !array_key_exists('result', $decoded);
+        // A redirect, a missing or null "result", or a 5xx without a kwtSMS error code is not a verdict from kwtSMS.
+        if (!isset($decoded['result']) || ($t['http'] >= 300 && $t['http'] < 400)) {
+            return true;
+        }
+        $code = $decoded['code'] ?? null;
+        $apiError = $decoded['result'] === 'ERROR' && is_string($code) && strpos($code, 'ERR') === 0;
+
+        return $t['http'] >= 500 && !$apiError;
     }
 
     /**
@@ -494,6 +515,7 @@ class KwtSMS
 
         $hasError = false;
         $hasSuccess = false;
+        $blocked = [];
 
         foreach ($batches as $index => $batch) {
             if ($index > 0) {
@@ -539,6 +561,11 @@ class KwtSMS
                 if (isset($response['balance-after'])) {
                     $aggregated['balance-after'] = (float) $response['balance-after'];
                 }
+                $list = $response['blocked-numbers'] ?? null;
+                // A JSON list only: a string, number or object is ignored.
+                if (is_array($list) && array_values($list) === $list) {
+                    $blocked = array_merge($blocked, $list);
+                }
             } else {
                 $hasError = true;
                 $errEntry = [
@@ -566,14 +593,26 @@ class KwtSMS
 
             // If we have errors, grab the first one to bubble up
             if (count($aggregated['errors']) > 0) {
-                $aggregated['code'] = $aggregated['errors'][0]['code'];
-                $aggregated['description'] = $aggregated['errors'][0]['description'];
+                $top = $aggregated['errors'][0];
+                foreach ($aggregated['errors'] as $entry) {
+                    // Nothing confirmed, but a lost batch may have been accepted: not a plain failure.
+                    if ($entry['code'] === 'UNKNOWN_OUTCOME') {
+                        $top = $entry;
+                        break;
+                    }
+                }
+                $aggregated['code'] = $top['code'];
+                $aggregated['description'] = $top['description'];
 
                 // Bubbling action from api limits
                 if (isset(ApiErrors::ERRORS[$aggregated['code']])) {
                     $aggregated['action'] = ApiErrors::ERRORS[$aggregated['code']]['action'];
                 }
             }
+        }
+
+        if ($blocked !== []) {
+            $aggregated['blocked-numbers'] = $blocked;
         }
 
         // Return empty invalid array if none, ensuring predictable shape
@@ -710,7 +749,7 @@ class KwtSMS
             ];
 
             if ($clientRef !== null) {
-                $early = $this->refBegin($clientRef);
+                $early = $this->refBegin($clientRef, self::contentHash($valid_list, $payload));
                 if ($early !== null) {
                     return $early;
                 }
@@ -737,8 +776,31 @@ class KwtSMS
             return $response;
         }
 
+        if ($clientRef !== null) {
+            return ApiErrors::enrichError([
+                'result' => 'ERROR',
+                'code' => 'ERR_INVALID_INPUT',
+                'description' => 'clientRef works for at most 200 numbers per call. Nothing was sent.',
+            ]);
+        }
+
         // Bulk flow (> 200 items)
         return $this->send_bulk($valid_list, $rejected, $cleaned_message, $sender);
+    }
+
+    /**
+     * Fingerprint of what a send would deliver; number order and duplicates do not matter.
+     *
+     * @param array<int, string> $numbers
+     * @param array<string, mixed> $payload
+     */
+    private static function contentHash(array $numbers, array $payload): string
+    {
+        $numbers = array_values(array_unique($numbers));
+        sort($numbers, SORT_STRING);
+
+        // serialize, not json_encode: it cannot fail on any byte string
+        return hash('sha256', serialize([$numbers, $payload['message'], $payload['sender'], $payload['test']]));
     }
 
     /**
@@ -746,18 +808,34 @@ class KwtSMS
      *
      * @return array<string, mixed>|null
      */
-    private function refBegin(string $ref): ?array
+    private function refBegin(string $ref, string $content): ?array
     {
         $key = 'r:' . $ref;
         if (!isset($this->refs[$key])) {
-            $this->refs[$key] = ['state' => 'pending', 'result' => null];
-            while (count($this->refs) > self::CLIENT_REF_MAX_ENTRIES) {
-                unset($this->refs[(string) array_key_first($this->refs)]);
+            $this->refs[$key] = ['state' => 'pending', 'result' => null, 'content' => $content];
+            // Drop the oldest finished ones only: a running send must keep its reference.
+            if (count($this->refs) > self::CLIENT_REF_MAX_ENTRIES) {
+                foreach ($this->refs as $old => $kept) {
+                    if ($kept['state'] === 'done') {
+                        unset($this->refs[$old]);
+                        if (count($this->refs) <= self::CLIENT_REF_MAX_ENTRIES) {
+                            break;
+                        }
+                    }
+                }
             }
 
             return null;
         }
         $entry = $this->refs[$key];
+        if ($entry['content'] !== $content) {
+            return [
+                'result' => 'ERROR',
+                'code' => 'REFERENCE_REUSED',
+                'description' => 'This client reference was already used for a different message.',
+                'action' => 'Use a new reference for each new message.',
+            ];
+        }
         if ($entry['state'] === 'pending' || $entry['result'] === null) {
             return [
                 'result' => 'ERROR',
@@ -785,7 +863,7 @@ class KwtSMS
         $key = 'r:' . $ref;
         if ($result !== null && (($result['result'] ?? '') === 'OK' || ($result['code'] ?? '') === 'UNKNOWN_OUTCOME')) {
             if (isset($this->refs[$key])) {
-                $this->refs[$key] = ['state' => 'done', 'result' => $result];
+                $this->refs[$key] = ['state' => 'done', 'result' => $result, 'content' => $this->refs[$key]['content']];
             }
 
             return;

@@ -260,4 +260,234 @@ class UnknownOutcomeTest extends TestCase
         $c->send(self::NUMBER, 'Hi', null, 'r1004'); // still kept
         $this->assertSame(1006, $c->requests);
     }
+
+    /** @return array<int, string> */
+    private function numbers(int $n): array
+    {
+        return array_map(static function (int $i): string {
+            return '9659' . str_pad((string) $i, 7, '0', STR_PAD_LEFT);
+        }, range(0, $n - 1));
+    }
+
+    /** @return array<string, mixed> */
+    private function refused(): array
+    {
+        return ['body' => '{"result":"ERROR","code":"ERR010","description":"x"}'] + TransportStubKwtSMS::ok();
+    }
+
+    public function testRefOver200NumbersRejectedNothingSent(): void
+    {
+        $c = $this->client();
+        $r = $c->send($this->numbers(201), 'Hi', null, 'r1');
+        $this->assertSame('ERR_INVALID_INPUT', $r['code']);
+        $this->assertSame(0, $c->requests);
+    }
+
+    public function testBulkNothingAcceptedAndOneLostIsUnknown(): void
+    {
+        $c = $this->client();
+        $c->queue = [$this->refused(), TransportStubKwtSMS::failure(28, 'Operation timed out', true)];
+        $r = $c->send($this->numbers(201), 'Hi');
+        $this->assertUnknown($r);
+        $this->assertSame(['ERR010', 'UNKNOWN_OUTCOME'], array_column($r['errors'], 'code'));
+    }
+
+    /** @param array<string, mixed> $r */
+    private function assertReused(array $r): void
+    {
+        $this->assertSame([
+            'result' => 'ERROR',
+            'code' => 'REFERENCE_REUSED',
+            'description' => 'This client reference was already used for a different message.',
+            'action' => 'Use a new reference for each new message.',
+        ], $r);
+    }
+
+    public function testFinishedRefWithOtherContentIsRefused(): void
+    {
+        $c = $this->client();
+        $c->queue = [TransportStubKwtSMS::ok()];
+        $c->send(self::NUMBER, 'Hi', null, 'r1');
+        $this->assertReused($c->send(self::NUMBER, 'Other code', null, 'r1'));
+        $this->assertReused($c->send('96550000002', 'Hi', null, 'r1'));
+        $this->assertReused($c->send(self::NUMBER, 'Hi', 'OTHER', 'r1'));
+        $this->assertSame(1, $c->requests);
+    }
+
+    public function testRunningRefWithOtherContentIsRefused(): void
+    {
+        $c = $this->client();
+        $inner = null;
+        $c->queue = [function (TransportStubKwtSMS $self) use (&$inner) {
+            $inner = $self->send(self::NUMBER, 'Other', null, 'r1');
+            return TransportStubKwtSMS::ok();
+        }];
+        $this->assertSame('OK', $c->send(self::NUMBER, 'Hi', null, 'r1')['result']);
+        $this->assertReused($inner);
+        $this->assertSame(1, $c->requests);
+    }
+
+    public function testNumberOrderAndDuplicatesDoNotMatter(): void
+    {
+        $c = $this->client();
+        $c->queue = [TransportStubKwtSMS::ok()];
+        $c->send([self::NUMBER, '96550000002'], 'Hi', null, 'r1');
+        $again = $c->send(['96550000002', self::NUMBER, '+' . self::NUMBER], 'Hi', null, 'r1');
+        $this->assertTrue($again['already_sent']);
+        $this->assertSame(1, $c->requests);
+    }
+
+    public function testLimitNeverDropsARunningRef(): void
+    {
+        $c = $this->client();
+        $inner = null;
+        $c->queue = [function (TransportStubKwtSMS $self) use (&$inner) {
+            for ($i = 0; $i < 1005; $i++) {
+                array_unshift($self->queue, TransportStubKwtSMS::ok());
+                $self->send(self::NUMBER, 'Hi', null, 'n' . $i);
+            }
+            $inner = $self->send(self::NUMBER, 'Hi', null, 'slow');
+            return TransportStubKwtSMS::ok();
+        }];
+        $c->send(self::NUMBER, 'Hi', null, 'slow');
+        $this->assertSame('SEND_IN_PROGRESS', $inner['code']);
+        $this->assertSame(1006, $c->requests);
+    }
+
+    public function testStoreGrowsWhenNothingIsFinished(): void
+    {
+        $c = $this->client();
+        $depth = 0;
+        $first = null;
+        // 1002 sends, each started while the ones before it are still running.
+        $nest = function (TransportStubKwtSMS $self) use (&$nest, &$depth, &$first) {
+            if (++$depth < 1002) {
+                $self->queue[] = $nest;
+                $self->send(self::NUMBER, 'Hi', null, 'p' . $depth);
+            } else {
+                $first = $self->send(self::NUMBER, 'Hi', null, 'p0');
+            }
+            return TransportStubKwtSMS::ok();
+        };
+        $c->queue = [$nest];
+        $c->send(self::NUMBER, 'Hi', null, 'p0');
+        $this->assertSame('SEND_IN_PROGRESS', $first['code']);
+        $this->assertSame(1002, $c->requests);
+    }
+
+    public function testUnusableRepliesAreUnknown(): void
+    {
+        $cases = [[200, '[]'], [200, 'null'], [200, '"ok"'], [502, '{"message":"x"}'], [504, '{"message":"x"}'],
+            [200, "\xff\xfe{"], [307, ''], [308, '']];
+        foreach ($cases as [$http, $body]) {
+            $c = $this->client();
+            $c->queue = [TransportStubKwtSMS::reply($http, $body), TransportStubKwtSMS::ok()];
+            $this->assertUnknown($c->send(self::NUMBER, 'Hi'));
+            $this->assertSame(1, $c->requests);
+        }
+    }
+
+    public function testErrorCodeWith5xxStaysAndTheRefCanRetry(): void
+    {
+        foreach ([500, 502, 504] as $http) {
+            $c = $this->client();
+            $c->queue = [
+                TransportStubKwtSMS::reply($http, '{"result":"ERROR","code":"ERR003","description":"x"}'),
+                TransportStubKwtSMS::ok(),
+            ];
+            $this->assertSame('ERR003', $c->send(self::NUMBER, 'Hi', null, 'r1')['code']);
+            $this->assertSame('OK', $c->send(self::NUMBER, 'Hi corrected', null, 'r1')['result']);
+            $this->assertSame(2, $c->requests);
+        }
+    }
+
+    public function testBulkAllRefusedKeepsTheApiCode(): void
+    {
+        $c = $this->client();
+        $c->queue = [$this->refused(), $this->refused()];
+        $this->assertSame('ERR010', $c->send($this->numbers(201), 'Hi')['code']);
+    }
+
+    public function testRepliesThatAreNoVerdict(): void
+    {
+        $cases = [
+            [300, '{"result":"ERROR","code":"ERR010","description":"x"}'],
+            [307, '{"result":"ERROR","code":"ERR010","description":"x"}'],
+            [307, '{"result":"OK","msg-id":"m1","numbers":1,"points-charged":1,"balance-after":9}'],
+            [200, '{"result":null,"code":"ERR010"}'],
+            [500, '{"result":null,"code":"ERR010"}'],
+            [200, '{"result":null}'],
+            [500, '{"result":"OK","msg-id":"m1","numbers":1,"points-charged":1,"balance-after":9}'],
+            [503, '{"result":"ERROR","code":"X1"}'],
+        ];
+        foreach ($cases as [$http, $body]) {
+            $c = $this->client();
+            $c->queue = [TransportStubKwtSMS::reply($http, $body)];
+            $this->assertUnknown($c->send(self::NUMBER, 'Hi'));
+        }
+    }
+
+    /** @param mixed $blocked */
+    private static function okBlocked($blocked): array
+    {
+        return TransportStubKwtSMS::reply(200, (string) json_encode([
+            'result' => 'OK', 'msg-id' => 'abc', 'numbers' => 1, 'points-charged' => 1, 'balance-after' => 99,
+            'blocked-numbers' => $blocked, 'new-field' => ['a' => 1],
+        ]));
+    }
+
+    /** @return array<int, string> */
+    private static function manyNumbers(): array
+    {
+        return array_map(static function (int $i): string {
+            return '9655' . (1000000 + $i);
+        }, range(0, 449));
+    }
+
+    public function testErr038IsFinalAndFreesTheReference(): void
+    {
+        $c = $this->client();
+        $refused = TransportStubKwtSMS::reply(406, '{"result":"ERROR","code":"ERR038","description":"Blocked."}');
+        $c->queue = [$refused, $refused];
+        $first = $c->send(self::NUMBER, 'Hi', null, 'r1');
+        $this->assertSame(1, $c->requests);
+        $this->assertSame('ERROR', $first['result']);
+        $this->assertSame('ERR038', $first['code']);
+        $this->assertSame('The number does not accept SMS from kwtSMS. Nothing was charged. Do not send to this number again.', $first['action']);
+        $this->assertSame('ERR038', $c->send(self::NUMBER, 'Hi', null, 'r1')['code']);
+        $this->assertSame(2, $c->requests);
+    }
+
+    public function testBlockedNumbersOfOkAnswer(): void
+    {
+        $c = $this->client();
+        $c->queue = [self::okBlocked(['96550000002'])];
+        $r = $c->send(self::NUMBER, 'Hi');
+        $this->assertSame('OK', $r['result']);
+        $this->assertSame(['96550000002'], $r['blocked-numbers']);
+    }
+
+    public function testBlockedNumbersOfAllBatchesAreJoined(): void
+    {
+        $c = $this->client();
+        $c->queue = [self::okBlocked(['1']), TransportStubKwtSMS::ok(), self::okBlocked(['2'])];
+        $this->assertSame(['1', '2'], $c->send(self::manyNumbers(), 'Hi')['blocked-numbers']);
+    }
+
+    public function testBlockedNumbersThatIsNotAListIsIgnored(): void
+    {
+        foreach (['96550000002', 5, null] as $bad) {
+            $c = $this->client();
+            $c->queue = [self::okBlocked($bad), self::okBlocked($bad), self::okBlocked($bad), self::okBlocked($bad)];
+            $this->assertSame('OK', $c->send(self::NUMBER, 'Hi')['result']);
+            $r = $c->send(self::manyNumbers(), 'Hi');
+            $this->assertSame('OK', $r['result']);
+            $this->assertArrayNotHasKey('blocked-numbers', $r);
+        }
+        $c = $this->client();
+        $c->queue = [self::okBlocked(['a' => 1]), TransportStubKwtSMS::ok(), TransportStubKwtSMS::ok()];
+        $r = $c->send(self::manyNumbers(), 'Hi');
+        $this->assertSame('OK', $r['result']);
+        $this->assertArrayNotHasKey('blocked-numbers', $r);
+    }
 }

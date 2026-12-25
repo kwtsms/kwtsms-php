@@ -27,10 +27,10 @@ class MessageUtilsTest extends TestCase
         // \xC2\xAD is the soft hyphen
         $this->assertSame('Hyphenate', MessageUtils::clean_message("Hyphen\xC2\xADate"));
 
-        // Newlines, CR, Tabs preserved
+        // Newlines and tabs preserved, CRLF becomes a newline
         $this->assertSame("A\nB", MessageUtils::clean_message("A\nB"));
         $this->assertSame("A\tB", MessageUtils::clean_message("A\tB"));
-        $this->assertSame("A\r\nB", MessageUtils::clean_message("A\r\nB"));
+        $this->assertSame("A\nB", MessageUtils::clean_message("A\r\nB"));
 
         // Arabic text itself must NOT be stripped
         $this->assertSame('مرحبا بالعالم', MessageUtils::clean_message('مرحبا بالعالم'));
@@ -66,5 +66,24 @@ class MessageUtilsTest extends TestCase
 
         // Valid multibyte Arabic is preserved even when surrounded by invalid bytes
         $this->assertSame('مرحبا', MessageUtils::clean_message("\xFF\xFEمرحبا\xFE\xFF"));
+    }
+
+    public function testKeepsComparisonSignsAndStripsTags(): void
+    {
+        foreach (['1 < 2', '1<2', 'price <5 KD', 'a < b > c', 'x <> y', '5 <6 and 7> 3'] as $text) {
+            $this->assertSame($text, MessageUtils::clean_message($text));
+        }
+        $this->assertSame('x', MessageUtils::clean_message('<b>x</b>'));
+        $this->assertSame('ab', MessageUtils::clean_message('a<br/>b<!-- c -->'));
+        $this->assertSame("", MessageUtils::clean_message("<<x>a href=http://e.example>"));
+        $this->assertSame("hi", MessageUtils::clean_message("<\u{200B}b>hi"));
+        $this->assertSame("q", MessageUtils::clean_message("</<b>b>q"));
+    }
+
+    public function testEmojiLineEndingsAndHiddenMarks(): void
+    {
+        $this->assertSame('', MessageUtils::clean_message("\u{231A}\u{23F0}\u{2B50}\u{2B55}\u{2B1B}\u{25FD}"));
+        $this->assertSame("a\nb\nc", MessageUtils::clean_message("a\r\nb\rc"));
+        $this->assertSame('abcde', MessageUtils::clean_message("a\u{061C}b\u{180E}c\u{0085}d\u{200E}e"));
     }
 }

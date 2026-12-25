@@ -41,8 +41,8 @@ class ApiErrors
             'action' => 'Split into smaller batches.',
         ],
         'ERR008' => [
-            'description' => 'This sender ID is banned.',
-            'action' => 'Use a different sender ID registered on your kwtSMS account.',
+            'description' => 'This sender ID is banned or not found.',
+            'action' => 'Sender IDs are case sensitive ("Kuwait" is not the same as "KUWAIT"). Check your registered sender IDs at kwtsms.com.',
         ],
         'ERR009' => [
             'description' => 'Message is empty.',
@@ -142,6 +142,10 @@ class ApiErrors
         'ERR037' => [
             'description' => 'HTTPS required: plain http is no longer accepted.',
             'action' => 'Use https://www.kwtsms.com/API/ (HTTPS). Plain http is refused from 2027-01-01.',
+        ],
+        'ERR038' => [
+            'description' => 'The number does not accept SMS from kwtSMS.',
+            'action' => 'The number does not accept SMS from kwtSMS. Nothing was charged. Do not send to this number again.',
         ],
         'UNKNOWN_OUTCOME' => [
             'description' => 'The send may have reached kwtSMS but the answer was lost.',
