@@ -431,8 +431,6 @@ if ($result['result'] !== 'OK') {
 }
 ```
 
-Numbers whose owners block SMS get nothing and cost nothing: an OK result lists them in `$result['blocked-numbers']`; when every number is blocked, the code is `ERR038`.
-
 Never expose raw `ERR0XX` codes to end users.
 
 | Situation | Error code | Recommended user message |
