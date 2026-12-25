@@ -234,6 +234,8 @@ if (($result['code'] ?? '') === 'UNKNOWN_OUTCOME') {
 }
 ```
 
+**Time limit:** one API call takes at most 15 seconds. When a visitor waits for the page, set a shorter time: `$sms->setTimeout(5);`
+
 Always save `msg-id` (needed for status/DLR lookups) and `balance-after`
 (avoids an extra `/balance/` call).
 
@@ -428,6 +430,8 @@ if ($result['result'] !== 'OK') {
     $action = $result['action'];      // "Check KWTSMS_USERNAME and KWTSMS_PASSWORD."
 }
 ```
+
+Numbers whose owners block SMS get nothing and cost nothing: an OK result lists them in `$result['blocked-numbers']`; when every number is blocked, the code is `ERR038`.
 
 Never expose raw `ERR0XX` codes to end users.
 

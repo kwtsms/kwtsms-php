@@ -251,7 +251,8 @@ class PhoneUtils
         $cc = self::find_country_code($phone);
         if ($cc !== null) {
             $local = substr($phone, strlen($cc));
-            if (isset($local[0]) && $local[0] === '0') {
+            // Some countries keep the 0 (Ivory Coast): a number that is good with it stays as it is.
+            if (isset($local[0]) && $local[0] === '0' && !self::validate_phone_format($phone)[0]) {
                 $phone = $cc . ltrim($local, '0');
             }
         }
@@ -368,7 +369,7 @@ class PhoneUtils
         $cc = self::find_country_code($normalized);
         if ($cc !== null) {
             $local = substr($normalized, strlen($cc));
-            if ($local !== '' && $local[0] === '0') {
+            if ($local !== '' && $local[0] === '0' && !self::validate_phone_format($normalized)[0]) {
                 $normalized = $cc . substr($local, 1);
             }
         }

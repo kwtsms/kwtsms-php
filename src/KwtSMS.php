@@ -39,10 +39,13 @@ class KwtSMS
      * added so kwtSMS can count accounts per integration.
      * @var string
      */
-    public const VERSION = '1.9.1';
+    public const VERSION = '1.11.0';
 
     /** @var string User-Agent sent on every API call */
     private $user_agent;
+
+    /** @var int Longest time in seconds for one API call. */
+    private $timeout = 15;
 
     /**
      * @param string $username
@@ -184,6 +187,16 @@ class KwtSMS
     }
 
     /**
+     * Sets the longest time for one API call. Use a short time when a visitor waits for the page.
+     *
+     * @param int $seconds Whole seconds, 1 or more. The default is 15.
+     */
+    public function setTimeout(int $seconds): void
+    {
+        $this->timeout = max(1, $seconds);
+    }
+
+    /**
      * One HTTPS POST. Kept separate so the outcome rules can be tested without a network.
      *
      * @return array{body: string|false, http: int, errno: int, error: string, connected: bool}
@@ -198,8 +211,8 @@ class KwtSMS
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_POST, true);
         curl_setopt($ch, CURLOPT_POSTFIELDS, $json);
-        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 5);
-        curl_setopt($ch, CURLOPT_TIMEOUT, 15);
+        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, min(5, $this->timeout));
+        curl_setopt($ch, CURLOPT_TIMEOUT, $this->timeout);
         curl_setopt($ch, CURLOPT_HTTPHEADER, [
             'Content-Type: application/json',
             'Accept: application/json',
@@ -218,7 +231,9 @@ class KwtSMS
         $error = curl_error($ch);
         // PRETRANSFER_TIME is 0 until connect and TLS are done and the request is ready to go out.
         $connected = (float) curl_getinfo($ch, CURLINFO_PRETRANSFER_TIME) > 0;
-        curl_close($ch);
+        if (PHP_VERSION_ID < 80000) {
+            curl_close($ch); // no effect since PHP 8.0, deprecated since 8.5
+        }
 
         return [
             'body' => is_string($responseBody) ? $responseBody : false,
@@ -500,6 +515,7 @@ class KwtSMS
 
         $hasError = false;
         $hasSuccess = false;
+        $blocked = [];
 
         foreach ($batches as $index => $batch) {
             if ($index > 0) {
@@ -545,6 +561,11 @@ class KwtSMS
                 if (isset($response['balance-after'])) {
                     $aggregated['balance-after'] = (float) $response['balance-after'];
                 }
+                $list = $response['blocked-numbers'] ?? null;
+                // A JSON list only: a string, number or object is ignored.
+                if (is_array($list) && array_values($list) === $list) {
+                    $blocked = array_merge($blocked, $list);
+                }
             } else {
                 $hasError = true;
                 $errEntry = [
@@ -588,6 +609,10 @@ class KwtSMS
                     $aggregated['action'] = ApiErrors::ERRORS[$aggregated['code']]['action'];
                 }
             }
+        }
+
+        if ($blocked !== []) {
+            $aggregated['blocked-numbers'] = $blocked;
         }
 
         // Return empty invalid array if none, ensuring predictable shape

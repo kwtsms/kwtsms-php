@@ -426,4 +426,68 @@ class UnknownOutcomeTest extends TestCase
             $this->assertUnknown($c->send(self::NUMBER, 'Hi'));
         }
     }
+
+    /** @param mixed $blocked */
+    private static function okBlocked($blocked): array
+    {
+        return TransportStubKwtSMS::reply(200, (string) json_encode([
+            'result' => 'OK', 'msg-id' => 'abc', 'numbers' => 1, 'points-charged' => 1, 'balance-after' => 99,
+            'blocked-numbers' => $blocked, 'new-field' => ['a' => 1],
+        ]));
+    }
+
+    /** @return array<int, string> */
+    private static function manyNumbers(): array
+    {
+        return array_map(static function (int $i): string {
+            return '9655' . (1000000 + $i);
+        }, range(0, 449));
+    }
+
+    public function testErr038IsFinalAndFreesTheReference(): void
+    {
+        $c = $this->client();
+        $refused = TransportStubKwtSMS::reply(406, '{"result":"ERROR","code":"ERR038","description":"Blocked."}');
+        $c->queue = [$refused, $refused];
+        $first = $c->send(self::NUMBER, 'Hi', null, 'r1');
+        $this->assertSame(1, $c->requests);
+        $this->assertSame('ERROR', $first['result']);
+        $this->assertSame('ERR038', $first['code']);
+        $this->assertSame('The number does not accept SMS from kwtSMS. Nothing was charged. Do not send to this number again.', $first['action']);
+        $this->assertSame('ERR038', $c->send(self::NUMBER, 'Hi', null, 'r1')['code']);
+        $this->assertSame(2, $c->requests);
+    }
+
+    public function testBlockedNumbersOfOkAnswer(): void
+    {
+        $c = $this->client();
+        $c->queue = [self::okBlocked(['96550000002'])];
+        $r = $c->send(self::NUMBER, 'Hi');
+        $this->assertSame('OK', $r['result']);
+        $this->assertSame(['96550000002'], $r['blocked-numbers']);
+    }
+
+    public function testBlockedNumbersOfAllBatchesAreJoined(): void
+    {
+        $c = $this->client();
+        $c->queue = [self::okBlocked(['1']), TransportStubKwtSMS::ok(), self::okBlocked(['2'])];
+        $this->assertSame(['1', '2'], $c->send(self::manyNumbers(), 'Hi')['blocked-numbers']);
+    }
+
+    public function testBlockedNumbersThatIsNotAListIsIgnored(): void
+    {
+        foreach (['96550000002', 5, null] as $bad) {
+            $c = $this->client();
+            $c->queue = [self::okBlocked($bad), self::okBlocked($bad), self::okBlocked($bad), self::okBlocked($bad)];
+            $this->assertSame('OK', $c->send(self::NUMBER, 'Hi')['result']);
+            $r = $c->send(self::manyNumbers(), 'Hi');
+            $this->assertSame('OK', $r['result']);
+            $this->assertArrayNotHasKey('blocked-numbers', $r);
+        }
+        $c = $this->client();
+        $c->queue = [self::okBlocked(['a' => 1]), TransportStubKwtSMS::ok(), TransportStubKwtSMS::ok()];
+        $r = $c->send(self::manyNumbers(), 'Hi');
+        $this->assertSame('OK', $r['result']);
+        $this->assertArrayNotHasKey('blocked-numbers', $r);
+    }
 }
