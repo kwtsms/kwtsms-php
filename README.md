@@ -234,6 +234,8 @@ if (($result['code'] ?? '') === 'UNKNOWN_OUTCOME') {
 }
 ```
 
+**Time limit:** one API call takes at most 15 seconds. When a visitor waits for the page, set a shorter time: `$sms->setTimeout(5);`
+
 Always save `msg-id` (needed for status/DLR lookups) and `balance-after`
 (avoids an extra `/balance/` call).
 
