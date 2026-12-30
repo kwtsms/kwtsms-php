@@ -146,7 +146,7 @@ class ApiErrorsTest extends TestCase
 
         $this->assertSame('ERROR', $result['result']);
         $this->assertSame('ERR008', $result['code']);
-        $this->assertStringContainsString('different sender ID registered', $result['action']);
+        $this->assertStringContainsString('Check your registered sender IDs', $result['action']);
     }
 
     public function testUnknownApiErrorCode(): void
@@ -184,5 +184,11 @@ class ApiErrorsTest extends TestCase
     {
         $r = ApiErrors::enrichError(['result' => 'ERROR', 'code' => 'ERR037']);
         $this->assertStringContainsString('https://www.kwtsms.com/API/', $r['action']);
+    }
+
+    public function testErr038BlockedNumber(): void
+    {
+        $r = ApiErrors::enrichError(['result' => 'ERROR', 'code' => 'ERR038']);
+        $this->assertSame('The number does not accept SMS from kwtSMS. Nothing was charged. Do not send to this number again.', $r['action']);
     }
 }
