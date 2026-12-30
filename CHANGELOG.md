@@ -7,7 +7,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ---
 
-## [1.11.0] 2027-01-07
+## [1.11.0] 2026-12-30
 
 ### Changed
 - The same `$clientRef` with other numbers, message, sender ID or test flag now returns `REFERENCE_REUSED` and sends nothing. Before, it returned the first result and the new message was not sent.
