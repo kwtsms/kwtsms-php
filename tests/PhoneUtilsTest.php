@@ -265,6 +265,8 @@ class PhoneUtilsTest extends TestCase
 
     public function test_a_country_that_keeps_the_zero(): void
     {
+        $this->assertSame('98000000', PhoneUtils::normalize_phone('98000000'));
+        $this->assertSame('55012345', PhoneUtils::normalize_phone('55012345'));
         $this->assertSame('2250712345678', PhoneUtils::normalize_phone('+225 07 12 34 56 78'));
         $this->assertSame([true, null, '2250712345678'], PhoneUtils::validate_phone_input('+225 07 12 34 56 78'));
         $this->assertSame('966559123456', PhoneUtils::normalize_phone('9660559123456'));

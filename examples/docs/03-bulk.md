@@ -3,8 +3,8 @@
 **File:** `examples/03-bulk.php`
 **Run:** `php examples/03-bulk.php`
 
-Send one message to many recipients. Demonstrates small batch (≤200),
-large auto-batched (>200), and mixed valid/invalid lists.
+Send one message to many recipients. Demonstrates small batch (≤500),
+large auto-batched (>500), and mixed valid/invalid lists.
 
 ---
 
@@ -20,11 +20,11 @@ Input: array of phone numbers + message
   │       ├─ Reject invalid numbers locally to $result['invalid']
   │       └─ Deduplicate remaining numbers
   │
-  ├─ Count ≤200?
+  ├─ Count ≤500?
   │   │
   │   ├─ YES: single API call, flat result with msg-id
   │   │
-  │   └─ NO:  split into 200-number batches
+  │   └─ NO:  split into 500-number batches
   │           foreach batch:
   │             ├─ POST to /API/send/
   │             ├─ ERR013 (queue full)? Retry: 30s, 60s, 120s backoff
@@ -38,7 +38,7 @@ Input: array of phone numbers + message
 
 ## Step-by-Step
 
-### Small batch (≤200 numbers)
+### Small batch (≤500 numbers)
 
 ```php
 $result = $sms->send($recipients, $message);
@@ -51,7 +51,7 @@ $result = $sms->send($recipients, $message);
 // $result['invalid']        locally rejected numbers (always check this)
 ```
 
-### Large batch (>200 numbers): auto-chunked
+### Large batch (>500 numbers): auto-chunked
 
 ```php
 $bulk = $sms->send($large_list, $message);
@@ -67,7 +67,7 @@ $bulk = $sms->send($large_list, $message);
 
 The library automatically:
 
-- Splits the list into 200-number batches
+- Splits the list into 500-number batches
 - Waits 500ms between batches (API rate limit)
 - Retries `ERR013` (queue full) with exponential backoff: 30s, 60s, 120s, max 4 attempts
 
@@ -94,9 +94,9 @@ Always inspect `$result['invalid']` after any bulk send.
 
 | List size | API calls | Minimum time |
 |-----------|-----------|--------------|
-| 1-200 | 1 | ~0.5s |
-| 201-400 | 2 | ~1s |
-| 401-600 | 3 | ~1.5s |
+| 1-500 | 1 | ~0.5s |
+| 501-1000 | 2 | ~1s |
+| 1001-1500 | 3 | ~1.5s |
 | 1,000 | 5 | ~2.5s |
 | 10,000 | 50 | ~25s |
 

@@ -131,8 +131,8 @@ if ($ok) {
 
 **Returns:** `[bool $ok, float $balance, string $error]`
 
-Always call `verify()` at startup to detect wrong credentials (ERR003),
-blocked account (ERR005), or IP not whitelisted (ERR024).
+Always call `verify()` at startup to detect wrong credentials (ERR003)
+or IP not whitelisted (ERR024).
 
 ---
 
@@ -182,10 +182,10 @@ $result = $sms->send('965XXXXXXXX,96512345678', 'Bulk announcement');
 - Deduplicates: the same normalized number is only charged and dispatched once
 - Cleans the message via `MessageUtils::clean_message()` (see below)
 - Returns ERR009 locally (no API call, no credits consumed) if the message is empty or becomes empty after cleaning
-- Splits >200 numbers into 200-number batches with 0.5s inter-batch delay
-- Bulk sends (>200 numbers) retry ERR013 (queue full) automatically: 30s, 60s, 120s backoff, up to 4 attempts; a single send returns ERR013
+- Splits >500 numbers into 500-number batches with 0.5s inter-batch delay
+- Bulk sends (>500 numbers) retry ERR013 (queue full) automatically: 30s, 60s, 120s backoff, up to 4 attempts; a single send returns ERR013
 
-**Success response (single / ≤200 numbers):**
+**Success response (single / ≤500 numbers):**
 
 ```json
 {
@@ -197,15 +197,15 @@ $result = $sms->send('965XXXXXXXX,96512345678', 'Bulk announcement');
 }
 ```
 
-**Success response (bulk / >200 numbers):**
+**Success response (bulk / >500 numbers):**
 
 ```json
 {
   "result": "OK",
   "batches": 3,
   "msg-ids": ["abc...", "def...", "ghi..."],
-  "numbers": 550,
-  "points-charged": 550,
+  "numbers": 1100,
+  "points-charged": 1100,
   "balance-after": 450,
   "errors": []
 }
@@ -225,7 +225,7 @@ $result = $sms->send('965XXXXXXXX,96512345678', 'Bulk announcement');
 **Unknown outcome and `clientRef`:**
 
 - If a send may have reached kwtSMS but the answer was lost (timeout after connecting, connection reset, empty reply, non-JSON body, or a 5xx without a kwtSMS error code), the result is `code` `UNKNOWN_OUTCOME`. Check the Sending Queue or message reports in your account before you send again. It is never retried automatically. `ERR999` means the request never reached kwtSMS (DNS, connect or TLS failure).
-- Optional fourth argument `$clientRef` (max 128 characters, up to 200 numbers per call, kept in this object only, never sent to the API): the same reference with the same numbers, message, sender ID and test flag after an OK or unknown result returns that result and sends nothing; while the first send is running it returns `SEND_IN_PROGRESS`. The same reference with other content returns `REFERENCE_REUSED` and sends nothing: use a new reference for each new message. A call with a reference and more than 200 numbers is refused and nothing is sent. An API error does not keep the reference. The last 1000 references are remembered; the oldest finished ones are dropped, never one whose send is still running.
+- Optional fourth argument `$clientRef` (max 128 characters, up to 500 numbers per call, kept in this object only, never sent to the API): the same reference with the same numbers, message, sender ID and test flag after an OK or unknown result returns that result and sends nothing; while the first send is running it returns `SEND_IN_PROGRESS`. The same reference with other content returns `REFERENCE_REUSED` and sends nothing: use a new reference for each new message. A call with a reference and more than 500 numbers is refused and nothing is sent. An API error does not keep the reference. The last 1000 references are remembered; the oldest finished ones are dropped, never one whose send is still running.
 
 ```php
 $result = $sms->send('965XXXXXXXX', 'Your code is 123456', null, 'order-1042-otp');

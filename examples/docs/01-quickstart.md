@@ -17,7 +17,7 @@ Start
   │
   ├─ 2. Verify credentials  ──────→  $sms->verify()
   │       │
-  │       ├─ FAIL: print error, exit  (wrong credentials / account blocked)
+  │       ├─ FAIL: print error, exit  (wrong credentials)
   │       └─ OK: print balance, continue
   │
   ├─ 3. Send a single SMS  ────────→  $sms->send(phone, message)
@@ -54,7 +54,6 @@ Returns `[bool $ok, float $balance, string $error]`.
 Call `verify()` at startup in production to detect:
 
 - `ERR003`: wrong credentials
-- `ERR005`: account blocked
 - `ERR024`: server IP not in whitelist
 
 ### Step 3: Send a single SMS

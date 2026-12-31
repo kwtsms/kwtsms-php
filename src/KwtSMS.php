@@ -39,7 +39,7 @@ class KwtSMS
      * added so kwtSMS can count accounts per integration.
      * @var string
      */
-    public const VERSION = '1.11.0';
+    public const VERSION = '1.12.0';
 
     /** @var string User-Agent sent on every API call */
     private $user_agent;
@@ -483,7 +483,7 @@ class KwtSMS
     }
 
     /**
-     * Bulk send logic handling >200 numbers, 0.5s delays, and retries.
+     * Bulk send logic handling >500 numbers, 0.5s delays, and retries.
      *
      * @param array<int, string> $valid
      * @param array<int, array{number: string, error: string|null}> $invalid
@@ -497,7 +497,7 @@ class KwtSMS
         // execution limit so PHP does not kill the process mid-batch.
         set_time_limit(0);
 
-        $batches = array_chunk($valid, 200);
+        $batches = array_chunk($valid, 500);
 
         $aggregated = [
             'result' => '',
@@ -679,7 +679,7 @@ class KwtSMS
      * @param string|array<int, string> $mobile
      * @param string $message
      * @param string|null $sender
-     * @param string|null $clientRef  Optional reference (max 128 characters, up to 200 numbers per call). A repeat
+     * @param string|null $clientRef  Optional reference (max 128 characters, up to 500 numbers per call). A repeat
      *                                of the same reference in this object is not sent again. Never sent to the API.
      * @return array<string, mixed>
      */
@@ -739,8 +739,8 @@ class KwtSMS
             ]);
         }
 
-        // Single Send Flow (<= 200 items)
-        if (count($valid_list) <= 200) {
+        // Single Send Flow (<= 500 items)
+        if (count($valid_list) <= 500) {
             $payload = [
                 'mobile' => implode(',', $valid_list),
                 'message' => $cleaned_message,
@@ -780,11 +780,11 @@ class KwtSMS
             return ApiErrors::enrichError([
                 'result' => 'ERROR',
                 'code' => 'ERR_INVALID_INPUT',
-                'description' => 'clientRef works for at most 200 numbers per call. Nothing was sent.',
+                'description' => 'clientRef works for at most 500 numbers per call. Nothing was sent.',
             ]);
         }
 
-        // Bulk flow (> 200 items)
+        // Bulk flow (> 500 items)
         return $this->send_bulk($valid_list, $rejected, $cleaned_message, $sender);
     }
 

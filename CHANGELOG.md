@@ -7,6 +7,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ---
 
+## [1.12.0] 2027-01-01
+
+### Changed
+- One API call takes up to 500 numbers, before 200. A longer list is split into groups of 500.
+- The list of error codes matches the API documentation: ERR005 and ERR034 are gone.
+
+### Fixed
+- Bug fixes.
 ## [1.11.0] 2026-12-30
 
 ### Changed

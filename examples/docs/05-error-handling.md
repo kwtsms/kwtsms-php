@@ -13,7 +13,7 @@ Handle every error category correctly, with the right response for each type
 ```
 kwtSMS API Error
   │
-  ├─ Auth / Account  (ERR001, ERR003, ERR004, ERR005)
+  ├─ Auth / Account  (ERR001, ERR003, ERR004)
   │     Stop sending. Alert admin. Do NOT retry.
   │
   ├─ Balance  (ERR010, ERR011)
@@ -103,7 +103,7 @@ function send_with_alerting(KwtSMS $sms, string $phone, string $msg): bool
     $code = $result['code'] ?? '';
     error_log("[kwtSMS] [{$code}] {$result['description']}");
 
-    $fatal = ['ERR001', 'ERR003', 'ERR004', 'ERR005', 'ERR010', 'ERR011'];
+    $fatal = ['ERR001', 'ERR003', 'ERR004', 'ERR010', 'ERR011'];
     if (in_array($code, $fatal, true)) {
         alert_admin("kwtSMS error [{$code}]: {$result['description']}");
     }

@@ -26,10 +26,6 @@ class ApiErrors
             'description' => 'This account does not have API access.',
             'action' => 'Contact kwtSMS support to enable it.',
         ],
-        'ERR005' => [
-            'description' => 'This account is blocked.',
-            'action' => 'Contact kwtSMS support.',
-        ],
         // ERR006/ERR025 action text uses the placeholder 965XXXXXXXX
         // instead of a sample mobile number (sample numbers belong to real people).
         'ERR006' => [
@@ -37,7 +33,7 @@ class ApiErrors
             'action' => 'Make sure each number includes the country code (e.g., 965XXXXXXXX for Kuwait, not XXXXXXXX).',
         ],
         'ERR007' => [
-            'description' => 'Too many numbers in a single request (maximum 200).',
+            'description' => 'Too many numbers in a single request (maximum 500).',
             'action' => 'Split into smaller batches.',
         ],
         'ERR008' => [
@@ -125,11 +121,7 @@ class ApiErrors
             'description' => 'No active coverage found.',
             'action' => 'Contact kwtSMS support.',
         ],
-        // ERR034-ERR036 added from the API documentation (#sec-errors).
-        'ERR034' => [
-            'description' => 'Your IP is a banned proxy or VPN.',
-            'action' => 'Send from a normal connection.',
-        ],
+        // ERR035 and ERR036 added from the API documentation (#sec-errors).
         'ERR035' => [
             'description' => 'Daily international SMS limit reached.',
             'action' => 'Wait until the daily limit resets, or contact kwtSMS support.',
@@ -141,7 +133,7 @@ class ApiErrors
         // ERR037 added (HTTPS required).
         'ERR037' => [
             'description' => 'HTTPS required: plain http is no longer accepted.',
-            'action' => 'Use https://www.kwtsms.com/API/ (HTTPS). Plain http is refused from 2027-01-01.',
+            'action' => 'Use https://www.kwtsms.com/API/ (HTTPS). Plain http is refused.',
         ],
         'ERR038' => [
             'description' => 'The number does not accept SMS from kwtSMS.',

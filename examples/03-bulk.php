@@ -7,8 +7,8 @@
  * The library handles all batching, delays, and retries automatically.
  *
  * How bulk sending works:
- *   - Up to 200 numbers: single API call
- *   - Over 200 numbers: automatically split into batches of 200
+ *   - Up to 500 numbers: single API call
+ *   - Over 500 numbers: automatically split into batches of 500
  *   - 0.5-second mandatory delay between batches (API rate limit)
  *   - ERR013 (queue full): automatic retry with 30s / 60s / 120s backoff
  *
@@ -20,9 +20,12 @@ require __DIR__ . '/../vendor/autoload.php';
 
 use KwtSMS\KwtSMS;
 
+// The numbers below can belong to real people, so this example always runs in test mode: nothing is delivered.
+// A test message holds its credits until you delete it from the Queue in your kwtSMS account.
+putenv('KWTSMS_TEST_MODE=1');
 $sms = KwtSMS::from_env();
 
-// ── Example 1: Small bulk (≤200 numbers, single API call) ───────────────────
+// ── Example 1: Small bulk (≤500 numbers, single API call) ───────────────────
 
 $recipients = [
     '965XXXXXXXX',
@@ -45,17 +48,17 @@ if ($result['result'] === 'OK') {
     echo "❌ Send failed: {$result['description']}\n";
 }
 
-// ── Example 2: Large bulk (>200 numbers, auto-batched) ───────────────────────
+// ── Example 2: Large bulk (>500 numbers, auto-batched) ───────────────────────
 //
-// The send() method detects >200 numbers and handles everything automatically.
+// The send() method detects >500 numbers and handles everything automatically.
 // The result has a different shape: msg-ids (array), batches count, errors per batch.
 
 echo "\n" . str_repeat('─', 60) . "\n\n";
 
-// Simulate 500 phone numbers loaded from your database
+// Simulate 1100 phone numbers loaded from your database
 $large_list = array_map(
     fn($i) => '9659' . str_pad((string) $i, 7, '0', STR_PAD_LEFT),
-    range(1000000, 1000499) // 500 numbers
+    range(1000000, 1001099) // 1100 numbers
 );
 
 echo "Bulk sending to " . count($large_list) . " recipients (auto-batched)...\n\n";
