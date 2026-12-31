@@ -20,6 +20,8 @@ require __DIR__ . '/../vendor/autoload.php';
 
 use KwtSMS\KwtSMS;
 
+// The numbers below can belong to real people, so this example always runs in test mode: nothing is delivered.
+putenv('KWTSMS_TEST_MODE=1');
 $sms = KwtSMS::from_env();
 
 // ── Example 1: Small bulk (≤500 numbers, single API call) ───────────────────
