@@ -12,6 +12,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Changed
 - One API call takes up to 500 numbers, before 200. A longer list is split into groups of 500.
 
+### Fixed
+- A local number of 9 digits or less keeps its 0 when it starts like a foreign country code (98000000).
+
 ## [1.11.0] 2026-12-30
 
 ### Changed

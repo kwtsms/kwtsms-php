@@ -249,7 +249,8 @@ class PhoneUtils
 
         // Strip the domestic trunk zero after the country code (9660559... becomes 966559...)
         $cc = self::find_country_code($phone);
-        if ($cc !== null) {
+        // A local number of 9 digits or less can start like a foreign code: it keeps its 0
+        if ($cc !== null && strlen($phone) > 9) {
             $local = substr($phone, strlen($cc));
             // Some countries keep the 0 (Ivory Coast): a number that is good with it stays as it is.
             if (isset($local[0]) && $local[0] === '0' && !self::validate_phone_format($phone)[0]) {
