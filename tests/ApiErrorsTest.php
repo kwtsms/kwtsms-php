@@ -167,16 +167,14 @@ class ApiErrorsTest extends TestCase
         $this->assertArrayNotHasKey('action', $result);
     }
 
-    // ERR034-ERR036 added from the API documentation
+    // ERR035 and ERR036 added from the API documentation
     public function testErr034To036HaveDescriptionAndAction(): void
     {
-        foreach (['ERR034', 'ERR035', 'ERR036'] as $code) {
+        foreach (['ERR035', 'ERR036'] as $code) {
             $r = ApiErrors::enrichError(['result' => 'ERROR', 'code' => $code]);
             $this->assertNotEmpty($r['description'], $code);
             $this->assertNotEmpty($r['action'], $code);
         }
-        $r = ApiErrors::enrichError(['result' => 'ERROR', 'code' => 'ERR034']);
-        $this->assertSame('Your IP is a banned proxy or VPN.', $r['description']);
     }
 
     // ERR037 (HTTPS required) added

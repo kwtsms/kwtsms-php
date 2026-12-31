@@ -47,7 +47,6 @@ function send_safe(KwtSMS $sms, string $phone, string $message): void
         case 'ERR001':
         case 'ERR003':
         case 'ERR004':
-        case 'ERR005':
             echo "   ⚠️  ADMIN ALERT: Credential or account issue. Check kwtSMS dashboard.\n";
             // In production: send an alert email/Slack to your ops team
             break;

@@ -131,8 +131,8 @@ if ($ok) {
 
 **Returns:** `[bool $ok, float $balance, string $error]`
 
-Always call `verify()` at startup to detect wrong credentials (ERR003),
-blocked account (ERR005), or IP not whitelisted (ERR024).
+Always call `verify()` at startup to detect wrong credentials (ERR003)
+or IP not whitelisted (ERR024).
 
 ---
 

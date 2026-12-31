@@ -60,7 +60,6 @@ still deducted.
 | ERR002 | All | Missing required parameter | Check your request body |
 | ERR003 | All | Wrong username or password | Verify API credentials (not website login) |
 | ERR004 | All | Account has no API access | Contact kwtSMS to enable API |
-| ERR005 | All | Account blocked | Contact kwtSMS support |
 | ERR006 | send | No valid numbers submitted | Check number format |
 | ERR007 | send | More than 500 numbers in one call | Library handles splitting automatically |
 | ERR008 | send | SenderID is banned | Check or re-register SenderID |
@@ -80,7 +79,6 @@ still deducted.
 | ERR031 | send | Bad language detected | Review message content |
 | ERR032 | send | Spam detected | Review message content |
 | ERR033 | coverage | No active coverage | Contact kwtSMS support |
-| ERR034 | ALL | Your IP is a banned proxy or VPN | Send from a normal connection |
 | ERR035 | send | Daily international SMS limit reached | Wait until the daily limit resets, or contact kwtSMS support |
 | ERR036 | send | Emoji are not supported | Remove emoji from the message and try again |
 
