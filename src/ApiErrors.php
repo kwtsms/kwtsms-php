@@ -133,7 +133,7 @@ class ApiErrors
         // ERR037 added (HTTPS required).
         'ERR037' => [
             'description' => 'HTTPS required: plain http is no longer accepted.',
-            'action' => 'Use https://www.kwtsms.com/API/ (HTTPS). Plain http is refused from 2027-01-01.',
+            'action' => 'Use https://www.kwtsms.com/API/ (HTTPS). Plain http is refused.',
         ],
         'ERR038' => [
             'description' => 'The number does not accept SMS from kwtSMS.',
