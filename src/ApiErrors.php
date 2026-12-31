@@ -37,7 +37,7 @@ class ApiErrors
             'action' => 'Make sure each number includes the country code (e.g., 965XXXXXXXX for Kuwait, not XXXXXXXX).',
         ],
         'ERR007' => [
-            'description' => 'Too many numbers in a single request (maximum 200).',
+            'description' => 'Too many numbers in a single request (maximum 500).',
             'action' => 'Split into smaller batches.',
         ],
         'ERR008' => [

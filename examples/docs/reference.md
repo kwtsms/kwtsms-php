@@ -62,7 +62,7 @@ still deducted.
 | ERR004 | All | Account has no API access | Contact kwtSMS to enable API |
 | ERR005 | All | Account blocked | Contact kwtSMS support |
 | ERR006 | send | No valid numbers submitted | Check number format |
-| ERR007 | send | More than 200 numbers in one call | Library handles splitting automatically |
+| ERR007 | send | More than 500 numbers in one call | Library handles splitting automatically |
 | ERR008 | send | SenderID is banned | Check or re-register SenderID |
 | ERR009 | send | Empty message | Add message content |
 | ERR010 | send | Zero balance | Recharge at kwtsms.com |

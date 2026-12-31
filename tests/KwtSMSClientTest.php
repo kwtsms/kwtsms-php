@@ -149,8 +149,8 @@ class KwtSMSClientTest extends TestCase
 
     public function testSendEmojiOnlyMessageOnBulkPathReturnsErr009(): void
     {
-        // ERR009 must fire locally before any API call even on the >200 bulk path.
-        $result = $this->client->send($this->makeNumbers(201), '🔥🎉');
+        // ERR009 must fire locally before any API call even on the >500 bulk path.
+        $result = $this->client->send($this->makeNumbers(501), '🔥🎉');
 
         $this->assertSame('ERROR', $result['result']);
         $this->assertSame('ERR009', $result['code']);
@@ -304,7 +304,7 @@ class KwtSMSClientTest extends TestCase
     }
 
     // -----------------------------------------------------------------------
-    // Bulk send (> 200 numbers)
+    // Bulk send (> 500 numbers)
     // -----------------------------------------------------------------------
 
     /**
@@ -324,17 +324,17 @@ class KwtSMSClientTest extends TestCase
     public function testBulkSendChunksIntoTwoBatches(): void
     {
         $this->client->mockResponses = [
-            ['result' => 'OK', 'msg-id' => 'BATCH1', 'points-charged' => 200.0, 'balance-after' => 800.0],
+            ['result' => 'OK', 'msg-id' => 'BATCH1', 'points-charged' => 500.0, 'balance-after' => 800.0],
             ['result' => 'OK', 'msg-id' => 'BATCH2', 'points-charged' => 1.0, 'balance-after' => 799.0],
         ];
 
-        $result = $this->client->send($this->makeNumbers(201), 'Bulk test');
+        $result = $this->client->send($this->makeNumbers(501), 'Bulk test');
 
         $this->assertSame('OK', $result['result']);
         $this->assertSame(2, $result['batches']);
-        $this->assertSame(201, $result['numbers']);
+        $this->assertSame(501, $result['numbers']);
         $this->assertCount(2, $result['msg-ids']);
-        $this->assertSame(201.0, $result['points-charged']);
+        $this->assertSame(501.0, $result['points-charged']);
         $this->assertSame(799.0, $result['balance-after']);
 
         // Verify exactly 2 'send' endpoint calls, no extra 'balance' pre-fetch
@@ -343,8 +343,8 @@ class KwtSMSClientTest extends TestCase
         }));
         $this->assertCount(2, $sendCalls);
 
-        // First batch: 200 numbers
-        $this->assertCount(200, explode(',', $sendCalls[0]['payload']['mobile']));
+        // First batch: 500 numbers
+        $this->assertCount(500, explode(',', $sendCalls[0]['payload']['mobile']));
         // Second batch: 1 number
         $this->assertCount(1, explode(',', $sendCalls[1]['payload']['mobile']));
     }
@@ -352,11 +352,11 @@ class KwtSMSClientTest extends TestCase
     public function testBulkSendPartialResultWhenSomeBatchesFail(): void
     {
         $this->client->mockResponses = [
-            ['result' => 'OK', 'msg-id' => 'BATCH1', 'points-charged' => 200.0, 'balance-after' => 800.0],
+            ['result' => 'OK', 'msg-id' => 'BATCH1', 'points-charged' => 500.0, 'balance-after' => 800.0],
             ['result' => 'ERROR', 'code' => 'ERR010', 'description' => 'Zero balance'],
         ];
 
-        $result = $this->client->send($this->makeNumbers(201), 'Partial test');
+        $result = $this->client->send($this->makeNumbers(501), 'Partial test');
 
         $this->assertSame('PARTIAL', $result['result']);
         $this->assertCount(1, $result['msg-ids']);
@@ -371,7 +371,7 @@ class KwtSMSClientTest extends TestCase
             ['result' => 'ERROR', 'code' => 'ERR010', 'description' => 'Zero balance'],
         ];
 
-        $result = $this->client->send($this->makeNumbers(201), 'All fail test');
+        $result = $this->client->send($this->makeNumbers(501), 'All fail test');
 
         $this->assertSame('ERROR', $result['result']);
         $this->assertSame('ERR010', $result['code']);
@@ -384,11 +384,11 @@ class KwtSMSClientTest extends TestCase
     public function testBulkSendNoBalancePreFetchCall(): void
     {
         $this->client->mockResponses = [
-            ['result' => 'OK', 'msg-id' => 'B1', 'points-charged' => 200.0, 'balance-after' => 800.0],
-            ['result' => 'OK', 'msg-id' => 'B2', 'points-charged' => 200.0, 'balance-after' => 600.0],
+            ['result' => 'OK', 'msg-id' => 'B1', 'points-charged' => 500.0, 'balance-after' => 800.0],
+            ['result' => 'OK', 'msg-id' => 'B2', 'points-charged' => 500.0, 'balance-after' => 600.0],
         ];
 
-        $this->client->send($this->makeNumbers(401), 'No pre-fetch test');
+        $this->client->send($this->makeNumbers(1001), 'No pre-fetch test');
 
         $balanceCalls = array_filter($this->client->calls, function ($c) {
             return $c['endpoint'] === 'balance';
@@ -399,11 +399,11 @@ class KwtSMSClientTest extends TestCase
     public function testBulkSendInvalidNumbersReportedInResult(): void
     {
         $this->client->mockResponses = [
-            ['result' => 'OK', 'msg-id' => 'B1', 'points-charged' => 200.0, 'balance-after' => 800.0],
+            ['result' => 'OK', 'msg-id' => 'B1', 'points-charged' => 500.0, 'balance-after' => 800.0],
             ['result' => 'OK', 'msg-id' => 'B2', 'points-charged' => 1.0, 'balance-after' => 799.0],
         ];
 
-        $numbers = $this->makeNumbers(201);
+        $numbers = $this->makeNumbers(501);
         $numbers[] = 'bad_number';
 
         $result = $this->client->send($numbers, 'Mixed bulk');
@@ -618,16 +618,16 @@ class KwtSMSClientTest extends TestCase
     }
 
     // -----------------------------------------------------------------------
-    // send() boundary: exactly 200 numbers must use single-send path
+    // send() boundary: exactly 500 numbers must use single-send path
     // -----------------------------------------------------------------------
 
-    public function testSend200NumbersUsesSingleSendPath(): void
+    public function testSend500NumbersUsesSingleSendPath(): void
     {
         $this->client->mockResponses = [
             ['result' => 'OK', 'msg-id' => 'MSG001'],
         ];
 
-        $result = $this->client->send($this->makeNumbers(200), 'Boundary test');
+        $result = $this->client->send($this->makeNumbers(500), 'Boundary test');
 
         $this->assertSame('OK', $result['result']);
 
@@ -639,14 +639,14 @@ class KwtSMSClientTest extends TestCase
         $this->assertArrayNotHasKey('batches', $result);
     }
 
-    public function testSend201NumbersUsesBulkPath(): void
+    public function testSend501NumbersUsesBulkPath(): void
     {
         $this->client->mockResponses = [
-            ['result' => 'OK', 'msg-id' => 'B1', 'points-charged' => 200.0, 'balance-after' => 800.0],
+            ['result' => 'OK', 'msg-id' => 'B1', 'points-charged' => 500.0, 'balance-after' => 800.0],
             ['result' => 'OK', 'msg-id' => 'B2', 'points-charged' => 1.0, 'balance-after' => 799.0],
         ];
 
-        $result = $this->client->send($this->makeNumbers(201), 'Bulk boundary test');
+        $result = $this->client->send($this->makeNumbers(501), 'Bulk boundary test');
 
         $this->assertSame('OK', $result['result']);
         $this->assertArrayHasKey('batches', $result);
@@ -1085,7 +1085,7 @@ class KwtSMSClientTest extends TestCase
             ['result' => 'OK', 'msg-id' => 'B1', 'points-charged' => 3, 'balance-after' => 44, 'points-charged-exact' => 2.5, 'balance-after-exact' => 44.5],
             ['result' => 'OK', 'msg-id' => 'B2', 'points-charged' => 1, 'balance-after' => 44, 'points-charged-exact' => 0.5, 'balance-after-exact' => 44.0],
         ];
-        $result = $this->client->send($this->makeNumbers(201), 'Bulk test');
+        $result = $this->client->send($this->makeNumbers(501), 'Bulk test');
         $this->assertSame(3.0, $result['points-charged']);
         $this->assertSame(44.0, $result['balance-after']);
     }

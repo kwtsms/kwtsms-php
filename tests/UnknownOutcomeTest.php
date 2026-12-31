@@ -123,7 +123,7 @@ class UnknownOutcomeTest extends TestCase
     public function testBulkContinuesAfterUnknownChunk(): void
     {
         $numbers = [];
-        for ($i = 0; $i < 450; $i++) {
+        for ($i = 0; $i < 1050; $i++) {
             $numbers[] = sprintf('9655%07d', $i);
         }
         $c = $this->client();
@@ -275,10 +275,10 @@ class UnknownOutcomeTest extends TestCase
         return ['body' => '{"result":"ERROR","code":"ERR010","description":"x"}'] + TransportStubKwtSMS::ok();
     }
 
-    public function testRefOver200NumbersRejectedNothingSent(): void
+    public function testRefOver500NumbersRejectedNothingSent(): void
     {
         $c = $this->client();
-        $r = $c->send($this->numbers(201), 'Hi', null, 'r1');
+        $r = $c->send($this->numbers(501), 'Hi', null, 'r1');
         $this->assertSame('ERR_INVALID_INPUT', $r['code']);
         $this->assertSame(0, $c->requests);
     }
@@ -287,7 +287,7 @@ class UnknownOutcomeTest extends TestCase
     {
         $c = $this->client();
         $c->queue = [$this->refused(), TransportStubKwtSMS::failure(28, 'Operation timed out', true)];
-        $r = $c->send($this->numbers(201), 'Hi');
+        $r = $c->send($this->numbers(501), 'Hi');
         $this->assertUnknown($r);
         $this->assertSame(['ERR010', 'UNKNOWN_OUTCOME'], array_column($r['errors'], 'code'));
     }
@@ -405,7 +405,7 @@ class UnknownOutcomeTest extends TestCase
     {
         $c = $this->client();
         $c->queue = [$this->refused(), $this->refused()];
-        $this->assertSame('ERR010', $c->send($this->numbers(201), 'Hi')['code']);
+        $this->assertSame('ERR010', $c->send($this->numbers(501), 'Hi')['code']);
     }
 
     public function testRepliesThatAreNoVerdict(): void
@@ -441,7 +441,7 @@ class UnknownOutcomeTest extends TestCase
     {
         return array_map(static function (int $i): string {
             return '9655' . (1000000 + $i);
-        }, range(0, 449));
+        }, range(0, 1049));
     }
 
     public function testErr038IsFinalAndFreesTheReference(): void
