@@ -21,6 +21,7 @@ require __DIR__ . '/../vendor/autoload.php';
 use KwtSMS\KwtSMS;
 
 // The numbers below can belong to real people, so this example always runs in test mode: nothing is delivered.
+// A test message holds its credits until you delete it from the Queue in your kwtSMS account.
 putenv('KWTSMS_TEST_MODE=1');
 $sms = KwtSMS::from_env();
 
