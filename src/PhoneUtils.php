@@ -386,6 +386,11 @@ class PhoneUtils
 
         [$formatValid, $formatError] = self::validate_phone_format($normalized);
         if (!$formatValid) {
+            // A Kuwait number typed without 965 looks like the start of another country's number
+            if (preg_match('/^[4569]\d{7}$/', self::normalize_phone($phone)) && !preg_match('/\+|^(00|٠٠|۰۰)/u', $phone)) {
+                return [false, "'{$phone}' has no country code or is not complete. "
+                    . "For a Kuwait number add 965 in front, for example 965XXXXXXXX", null];
+            }
             return [false, $formatError, null];
         }
 
