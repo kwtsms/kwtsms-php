@@ -7,6 +7,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ---
 
+## [Unreleased]
+
+### Changed
+- A Kuwait number without 965 gets a clear message: add 965 in front.
+
 ## [1.12.0] 2027-01-01
 
 ### Changed

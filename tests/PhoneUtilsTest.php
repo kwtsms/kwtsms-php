@@ -271,4 +271,18 @@ class PhoneUtilsTest extends TestCase
         $this->assertSame([true, null, '2250712345678'], PhoneUtils::validate_phone_input('+225 07 12 34 56 78'));
         $this->assertSame('966559123456', PhoneUtils::normalize_phone('9660559123456'));
     }
+
+    public function test_kuwait_number_without_country_code(): void
+    {
+        foreach (['98000000', '98100000', '66000000', '41000000', '9800 0000', '098000000', '٩٨٠٠٠٠٠٠'] as $raw) {
+            [$valid, $error] = PhoneUtils::validate_phone_input($raw);
+            $this->assertFalse($valid);
+            $this->assertStringContainsString('add 965 in front', (string) $error);
+        }
+        foreach (['+98000000', '0098000000', '٠٠98000000', '22110000', '980000000'] as $raw) {
+            [$valid, $error] = PhoneUtils::validate_phone_input($raw);
+            $this->assertFalse($valid);
+            $this->assertStringNotContainsString('965', (string) $error);
+        }
+    }
 }
